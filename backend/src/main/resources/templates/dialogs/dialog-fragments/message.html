@@ -157,9 +157,29 @@
                             ·
                         </span>
 
+                        <!-- Размер файла -->
                         <span
-                                th:text="${attachment.size}">
-                            1024
+                                th:if="${attachment.size < 1024}"
+                                th:text="${attachment.size + ' Б'}">
+                            1024 Б
+                        </span>
+
+                        <span
+                                th:if="${attachment.size >= 1024 and attachment.size < 1048576}"
+                                th:text="${#numbers.formatDecimal(attachment.size / 1024.0, 1, 1) + ' КБ'}">
+                            1.0 КБ
+                        </span>
+
+                        <span
+                                th:if="${attachment.size >= 1048576 and attachment.size < 1073741824}"
+                                th:text="${#numbers.formatDecimal(attachment.size / 1048576.0, 1, 1) + ' МБ'}">
+                            1.0 МБ
+                        </span>
+
+                        <span
+                                th:if="${attachment.size >= 1073741824}"
+                                th:text="${#numbers.formatDecimal(attachment.size / 1073741824.0, 1, 1) + ' ГБ'}">
+                            1.0 ГБ
                         </span>
 
                     </div>
