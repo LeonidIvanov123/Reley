@@ -2,6 +2,7 @@ package com.reley.messenger.attachment.controller;
 
 import com.reley.messenger.attachment.dto.AttachmentResponse;
 import com.reley.messenger.attachment.service.AttachmentService;
+import com.reley.messenger.attachment.service.ImagePreviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -24,6 +25,7 @@ import java.util.UUID;
 public class AttachmentController {
 
     private final AttachmentService attachmentService;
+    private final ImagePreviewService imagePreviewService;
 
     @PostMapping(
             value = "/api/attachments",
@@ -92,5 +94,17 @@ public class AttachmentController {
                     model.addAttribute("attachments", attachments);
                     return "attachments";
                 });
+    }
+
+    @GetMapping(
+            value = "/api/attachments/{id}/preview",
+            produces = MediaType.IMAGE_JPEG_VALUE
+    )
+    public Mono<ResponseEntity<Resource>> preview(@PathVariable UUID id) {
+        return imagePreviewService
+                .getPreview(id)
+                .map(bytes ->
+                        ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(bytes)
+                );
     }
 }

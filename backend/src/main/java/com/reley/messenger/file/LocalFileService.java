@@ -44,6 +44,28 @@ public class LocalFileService implements FileService {
     }
 
     @Override
+    public Mono<Void> save(UUID fileId, byte[] content) {
+
+        Path filePath = storagePath.resolve(fileId.toString());
+
+        return Mono.fromRunnable(() -> {
+            try {
+                Files.write(
+                        filePath,
+                        content,
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.TRUNCATE_EXISTING
+                );
+            } catch (IOException e) {
+                throw new RuntimeException(
+                        "Failed to save file: " + fileId,
+                        e
+                );
+            }
+        });
+    }
+
+    @Override
     public Mono<Long> save(UUID fileId, Flux<DataBuffer> content) {
         Path filePath =
                 storagePath.resolve(fileId.toString());
