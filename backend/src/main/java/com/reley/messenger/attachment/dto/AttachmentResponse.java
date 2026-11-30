@@ -13,7 +13,8 @@ public record AttachmentResponse(
         long size,
         String downloadUrl,
         Long createdBy,
-        boolean savedToMyFiles
+        boolean savedToMyFiles,
+        boolean havePreview
 ) {
 
     public static AttachmentResponse fromEntity(Attachment attachment) {
@@ -34,7 +35,19 @@ public record AttachmentResponse(
                 "/api/attachments/%s/download"
                         .formatted(attachment.getId()),
                 attachment.getCreatedBy(),
-                savedToMyFiles
+                savedToMyFiles,
+                hasPreview(attachment.getContentType())
         );
     }
+
+    private static boolean hasPreview(String contentType) {
+        return contentType != null
+                && switch (contentType) {
+            case "image/jpeg",
+                 "image/png",
+                 "image/webp" -> true;
+            default -> false;
+        };
+    }
+
 }

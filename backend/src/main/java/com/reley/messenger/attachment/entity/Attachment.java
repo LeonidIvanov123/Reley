@@ -39,6 +39,9 @@ public class Attachment {
     @Column("storage_key")
     private String storageKey;
 
+    @Column("preview_storage_key")
+    private String previewStorageKey;
+
     @Column("created_at")
     private OffsetDateTime createdAt;
 

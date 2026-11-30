@@ -1,6 +1,7 @@
 package com.reley.messenger.attachment.repository;
 
 import com.reley.messenger.attachment.entity.Attachment;
+import org.springframework.data.r2dbc.repository.Modifying;
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import org.springframework.stereotype.Repository;
@@ -43,5 +44,13 @@ public interface AttachmentRepository extends ReactiveCrudRepository<Attachment,
         WHERE created_by = :createdBy
         """)
     Flux<UUID> findFileUuidsByCreatedBy(Long createdBy);
+
+    @Modifying
+    @Query("""
+        UPDATE file_attachment
+        SET preview_storage_key = :previewStorageKey
+        WHERE id = :attachmentId
+        """)
+    Mono<Integer> updatePreviewStorageKey(UUID attachmentId, String previewStorageKey);
 
 }
