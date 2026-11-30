@@ -3197,16 +3197,94 @@ function createMessageElement(
                 attachmentElement.dataset.downloadUrl =
                     attachment.downloadUrl;
 
-                const icon =
-                    document.createElement(
-                        'div'
+
+                /*
+                 * Preview изображения
+                 */
+
+                if (attachment.havePreview) {
+
+                    const preview =
+                        document.createElement(
+                            'img'
+                        );
+
+                    preview.className =
+                        'message-attachment-preview';
+
+                    preview.src =
+                        `/api/attachments/${encodeURIComponent(attachment.id)}/preview`;
+
+                    preview.alt =
+                        attachment.fileName ||
+                        'Изображение';
+
+                    preview.loading =
+                        'lazy';
+
+                    preview.decoding =
+                        'async';
+
+                    /*
+                     * Если preview не удалось загрузить,
+                     * возвращаем обычную иконку файла.
+                     */
+                    preview.addEventListener(
+                        'error',
+                        () => {
+
+                            preview.remove();
+
+                            const icon =
+                                document.createElement(
+                                    'div'
+                                );
+
+                            icon.className =
+                                'attachment-icon';
+
+                            icon.textContent =
+                                '📎';
+
+                            attachmentElement.prepend(
+                                icon
+                            );
+                        },
+                        {
+                            once: true
+                        }
                     );
 
-                icon.className =
-                    'attachment-icon';
+                    attachmentElement.appendChild(
+                        preview
+                    );
 
-                icon.textContent =
-                    '📎';
+                } else {
+
+                    /*
+                     * Обычный файл
+                     */
+
+                    const icon =
+                        document.createElement(
+                            'div'
+                        );
+
+                    icon.className =
+                        'attachment-icon';
+
+                    icon.textContent =
+                        '📎';
+
+                    attachmentElement.appendChild(
+                        icon
+                    );
+                }
+
+
+                /*
+                 * Информация о файле
+                 */
 
                 const info =
                     document.createElement(
@@ -3252,10 +3330,6 @@ function createMessageElement(
                 );
 
                 attachmentElement.appendChild(
-                    icon
-                );
-
-                attachmentElement.appendChild(
                     info
                 );
 
@@ -3269,7 +3343,6 @@ function createMessageElement(
             attachmentsContainer
         );
     }
-
 
     /*
      * Удаление

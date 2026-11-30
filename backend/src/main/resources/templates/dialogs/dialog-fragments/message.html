@@ -113,9 +113,28 @@
                         data-attachment-id=${attachment.id},
                         data-download-url=${attachment.downloadUrl}">
 
-                <div class="attachment-icon">
+                <!-- =========================
+                     Preview изображения
+                     ========================= -->
+
+                <img
+                        class="message-attachment-preview"
+                        th:if="${attachment.havePreview}"
+                        th:src="@{/api/attachments/{id}/preview(id=${attachment.id})}"
+                        th:alt="${attachment.fileName}"
+                        loading="lazy">
+
+
+                <!-- =========================
+                     Обычный файл
+                     ========================= -->
+
+                <div
+                        class="attachment-icon"
+                        th:if="${!attachment.havePreview}">
                     📎
                 </div>
+
 
                 <div class="attachment-info">
 
