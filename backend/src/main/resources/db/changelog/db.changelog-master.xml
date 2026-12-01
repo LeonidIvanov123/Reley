@@ -26,5 +26,6 @@
     <include file="db/changelog/changes/017-create-tg-accounts.xml"/>
     <include file="db/changelog/changes/018-tg-dialogs.xml"/>
     <include file="db/changelog/changes/019-images-preview-key.xml"/>
+    <include file="db/changelog/changes/020-password-reset-tokens.xml"/>
 
 </databaseChangeLog>

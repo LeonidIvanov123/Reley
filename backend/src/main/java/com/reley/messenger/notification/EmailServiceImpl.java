@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.thymeleaf.context.Context;
@@ -63,4 +64,55 @@ public class EmailServiceImpl implements EmailService {
             }
         });
     }
+
+    @Override
+    public Mono<Void> sendPasswordResetEmail(String email, String token, String tokenTtlText) {
+
+        return Mono.fromRunnable(() -> {
+
+            String resetUrl = UriComponentsBuilder
+                    .fromUriString(baseUrl)
+                    .path("/reset-password")
+                    .queryParam("token", token)
+                    .build()
+                    .encode()
+                    .toUriString();
+
+            Context context = new Context();
+            context.setVariable("resetUrl", resetUrl);
+            context.setVariable("tokenTtl", tokenTtlText);
+
+            String html =
+                    templateEngine.process(
+                            "email/password-reset",
+                            context
+                    );
+
+            MimeMessage message =
+                    mailSender.createMimeMessage();
+
+            try {
+
+                MimeMessageHelper helper =
+                        new MimeMessageHelper(
+                                message,
+                                true,
+                                StandardCharsets.UTF_8.name()
+                        );
+
+                helper.setTo(email);
+                helper.setSubject("Reley — сброс пароля");
+                helper.setText(html, true);
+
+                mailSender.send(message);
+
+            } catch (MessagingException e) {
+                throw new IllegalStateException(
+                        "Не удалось отправить email",
+                        e
+                );
+            }
+        });
+    }
+
 }
