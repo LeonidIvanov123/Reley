@@ -1,15 +1,21 @@
 package com.reley.messenger.user.registration.controller;
 
 import com.reley.messenger.exception.PasswordNotMatchException;
+import com.reley.messenger.exception.PasswordResetEmailNotFoundException;
+import com.reley.messenger.exception.PasswordResetPasswordNotMatchException;
+import com.reley.messenger.user.registration.dto.ForgotPasswordRequest;
 import com.reley.messenger.user.registration.dto.RegisterRequest;
+import com.reley.messenger.user.registration.dto.ResetPasswordRequest;
 import com.reley.messenger.user.registration.dto.SetPasswordRequest;
 import com.reley.messenger.user.registration.service.EmailRegistrationService;
+import com.reley.messenger.user.registration.service.PasswordResetService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import reactor.core.publisher.Mono;
 
@@ -18,6 +24,7 @@ import reactor.core.publisher.Mono;
 public class RegistrationController {
 
     private final EmailRegistrationService registrationService;
+    private final PasswordResetService passwordResetService;
 
     @GetMapping("/register")
     public Mono<String> register(
@@ -74,6 +81,66 @@ public class RegistrationController {
         return registrationService
                 .setPassword(request.email(), request.password())
                 .thenReturn("redirect:/login");
+    }
+
+    @GetMapping("/forgot-password")
+    public Mono<String> forgotPassword() {
+        return Mono.just("forgot-password");
+    }
+
+    @PostMapping("/forgot-password")
+    public Mono<String> requestPasswordReset(
+            @ModelAttribute ForgotPasswordRequest request
+    ) {
+        return passwordResetService
+                .requestPasswordReset(request.email())
+                .thenReturn("redirect:/forgot-password?sent=true");
+    }
+
+    @GetMapping("/reset-password")
+    public Mono<String> resetPassword(
+            @RequestParam String token,
+            Model model
+    ) {
+
+        return passwordResetService
+                .validateToken(token)
+                .switchIfEmpty(
+                        Mono.error(
+                                new IllegalArgumentException(
+                                        "Недействительная или просроченная ссылка"
+                                )
+                        )
+                )
+                .map(userId -> {
+
+                    model.addAttribute(
+                            "token",
+                            token
+                    );
+
+                    return "reset-password";
+                });
+    }
+
+    @PostMapping("/reset-password")
+    public Mono<String> resetPassword(
+            @ModelAttribute ResetPasswordRequest request
+    ) {
+        if (!request.password().equals(request.passwordConfirmation())) {
+            return Mono.error(
+                    new PasswordResetPasswordNotMatchException(
+                            request.token()
+                    )
+            );
+        }
+
+        return passwordResetService
+                .resetPassword(
+                        request.token(),
+                        request.password()
+                )
+                .thenReturn("redirect:/login?passwordReset=true");
     }
 
 }

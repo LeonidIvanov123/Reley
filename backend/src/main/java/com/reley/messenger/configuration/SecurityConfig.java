@@ -31,6 +31,8 @@ public class SecurityConfig {
                                 "/register",
                                 "/register/**",
                                 "/login",
+                                "/forgot-password",
+                                "/reset-password",
                                 "/auth/refresh",
                                 "/actuator/health"
                         ).permitAll()

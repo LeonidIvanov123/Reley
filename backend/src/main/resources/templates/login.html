@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Вход — Reley</title>
 
     <style>
@@ -109,9 +110,24 @@
             background: #2864bd;
         }
 
+        .forgot-password-link {
+            text-align: center;
+            margin: 20px 0 0;
+            font-size: 14px;
+        }
+
+        .forgot-password-link a {
+            color: #3978d5;
+            text-decoration: none;
+        }
+
+        .forgot-password-link a:hover {
+            text-decoration: underline;
+        }
+
         .register-link {
             text-align: center;
-            margin: 25px 0 0;
+            margin: 20px 0 0;
             font-size: 14px;
             color: #7b8493;
         }
@@ -122,6 +138,11 @@
             text-decoration: none;
             margin-left: 4px;
         }
+
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+
         .app-version {
             text-align: center;
             margin-top: 12px;
@@ -129,11 +150,8 @@
             color: #999;
         }
 
-        .register-link a:hover {
-            text-decoration: underline;
-        }
-
         @media (max-width: 480px) {
+
             .card {
                 padding: 25px 20px;
             }
@@ -157,7 +175,10 @@
     <div class="card">
 
         <h1>Добро пожаловать!</h1>
-        <p class="subtitle">Войдите в свой аккаунт, чтобы продолжить.</p>
+
+        <p class="subtitle">
+            Войдите в свой аккаунт, чтобы продолжить.
+        </p>
 
         <div th:replace="~{fragments/show_error_popup :: show-error}"></div>
 
@@ -165,6 +186,7 @@
 
             <div class="form-group">
                 <label for="email">Email</label>
+
                 <input
                         id="email"
                         name="email"
@@ -178,6 +200,7 @@
 
             <div class="form-group">
                 <label for="password">Пароль</label>
+
                 <input
                         id="password"
                         name="password"
@@ -193,14 +216,24 @@
 
         </form>
 
-        <p class="register-link">
-            Ещё нет аккаунта?
-            <a href="/register">Создать аккаунт</a>
+        <p class="forgot-password-link">
+            <a href="/forgot-password">
+                Забыли пароль?
+            </a>
         </p>
 
-        <div class="app-version"
-             th:text="'v' + ${appVersion}">
+        <p class="register-link">
+            Ещё нет аккаунта?
+            <a href="/register">
+                Создать аккаунт
+            </a>
+        </p>
+
+        <div
+                class="app-version"
+                th:text="'v' + ${appVersion}">
         </div>
+
     </div>
 
 </div>
