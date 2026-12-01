@@ -3,6 +3,7 @@ package com.reley.messenger.user.registration.controller;
 import com.reley.messenger.exception.PasswordNotMatchException;
 import com.reley.messenger.exception.PasswordResetEmailNotFoundException;
 import com.reley.messenger.exception.PasswordResetPasswordNotMatchException;
+import com.reley.messenger.exception.PasswordResetTokenInvalidException;
 import com.reley.messenger.user.registration.dto.ForgotPasswordRequest;
 import com.reley.messenger.user.registration.dto.RegisterRequest;
 import com.reley.messenger.user.registration.dto.ResetPasswordRequest;
@@ -10,6 +11,8 @@ import com.reley.messenger.user.registration.dto.SetPasswordRequest;
 import com.reley.messenger.user.registration.service.EmailRegistrationService;
 import com.reley.messenger.user.registration.service.PasswordResetService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,7 +20,10 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import reactor.core.publisher.Mono;
+
+import java.net.URI;
 
 @Controller
 @RequiredArgsConstructor
@@ -84,7 +90,9 @@ public class RegistrationController {
     }
 
     @GetMapping("/forgot-password")
-    public Mono<String> forgotPassword() {
+    public Mono<String> forgotPassword(@RequestParam(required = false) Boolean sent, Model model) {
+        model.addAttribute("sent", Boolean.TRUE.equals(sent));
+
         return Mono.just("forgot-password");
     }
 
@@ -107,9 +115,7 @@ public class RegistrationController {
                 .validateToken(token)
                 .switchIfEmpty(
                         Mono.error(
-                                new IllegalArgumentException(
-                                        "Недействительная или просроченная ссылка"
-                                )
+                                new PasswordResetTokenInvalidException()
                         )
                 )
                 .map(userId -> {
@@ -123,24 +129,27 @@ public class RegistrationController {
                 });
     }
 
+    @ResponseBody
     @PostMapping("/reset-password")
-    public Mono<String> resetPassword(
+    public Mono<Boolean> resetPassword(
             @ModelAttribute ResetPasswordRequest request
     ) {
-        if (!request.password().equals(request.passwordConfirmation())) {
-            return Mono.error(
-                    new PasswordResetPasswordNotMatchException(
-                            request.token()
-                    )
-            );
-        }
+        return Mono.defer(() -> {
 
-        return passwordResetService
-                .resetPassword(
-                        request.token(),
-                        request.password()
-                )
-                .thenReturn("redirect:/login?passwordReset=true");
+            if (!request.password().equals(
+                    request.passwordConfirmation()
+            )) {
+                return Mono.just(false);
+            }
+
+            return passwordResetService
+                    .resetPassword(
+                            request.token(),
+                            request.password()
+                    )
+                    .thenReturn(true)
+                    .onErrorReturn(false);
+        });
     }
 
 }
