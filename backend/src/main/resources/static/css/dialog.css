@@ -2025,12 +2025,18 @@ body {
 
 @media (max-width: 600px) {
 
+    html,
+    body {
+        height: 100%;
+        overflow: hidden;
+    }
+
     body {
         padding: 0;
     }
 
     .page {
-        height: 100vh;
+        height: 100dvh;
         min-height: 0;
     }
 
