@@ -1,7 +1,7 @@
 package com.reley.messenger.user.registration.service;
 
 import com.reley.messenger.exception.PasswordResetEmailNotFoundException;
-import com.reley.messenger.notification.EmailService;
+import com.reley.messenger.email.EmailService;
 import com.reley.messenger.user.entity.User;
 import com.reley.messenger.user.registration.entity.PasswordResetToken;
 import com.reley.messenger.user.registration.repository.PasswordResetTokenRepository;

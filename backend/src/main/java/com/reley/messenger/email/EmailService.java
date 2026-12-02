@@ -1,4 +1,4 @@
-package com.reley.messenger.notification;
+package com.reley.messenger.email;
 
 import reactor.core.publisher.Mono;
 

@@ -124,7 +124,8 @@
 
         .form-group input[type="text"],
         .form-group input[type="tel"],
-        .form-group input[type="email"] {
+        .form-group input[type="email"],
+        .form-group select {
             width: 100%;
             padding: 12px 14px;
             border: 1px solid #dce2eb;
@@ -132,9 +133,12 @@
             font-size: 15px;
             outline: none;
             transition: border-color 0.2s, box-shadow 0.2s;
+            background: #fff;
+            color: #252a34;
         }
 
-        .form-group input:focus {
+        .form-group input:focus,
+        .form-group select:focus {
             border-color: #3978d5;
             box-shadow: 0 0 0 3px rgba(57, 120, 213, 0.12);
         }
@@ -440,6 +444,56 @@
                        th:value="${user.phone}"
                        maxlength="30"
                        placeholder="+7 900 000-00-00">
+
+            </div>
+
+            <!-- Email уведомления -->
+
+            <div class="form-group">
+
+                <label for="emailNotificationMinutes">
+                    Уведомления о новых сообщениях по email
+                </label>
+
+                <select id="emailNotificationMinutes"
+                        name="emailNotificationMinutes">
+
+                    <option value=""
+                            th:selected="${user.emailNotificationMinutes == null}">
+                        Отключены
+                    </option>
+
+                    <option value="1"
+                            th:selected="${user.emailNotificationMinutes == 1}">
+                        Через 1 минуту
+                    </option>
+
+                    <option value="5"
+                            th:selected="${user.emailNotificationMinutes == 5}">
+                        Через 5 минут
+                    </option>
+
+                    <option value="10"
+                            th:selected="${user.emailNotificationMinutes == 10}">
+                        Через 10 минут
+                    </option>
+
+                    <option value="30"
+                            th:selected="${user.emailNotificationMinutes == 30}">
+                        Через 30 минут
+                    </option>
+
+                    <option value="60"
+                            th:selected="${user.emailNotificationMinutes == 60}">
+                        Через 60 минут
+                    </option>
+
+                </select>
+
+                <div class="hint">
+                    Если есть непрочитанные сообщения, уведомление будет отправлено
+                    через выбранное количество минут.
+                </div>
 
             </div>
 
