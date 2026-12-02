@@ -1,5 +1,6 @@
 package com.reley.messenger.notification.service;
 
+import com.reley.messenger.notification.dto.EmailNotificationItem;
 import com.reley.messenger.notification.entity.EmailNotification;
 import com.reley.messenger.notification.repository.EmailNotificationRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,8 +29,8 @@ public class EmailNotificationService {
         );
     }
 
-    public Flux<EmailNotification> findUnsent() {
-        return repository.findUnsent();
+    public Flux<EmailNotificationItem> findUnsentItems() {
+        return repository.findUnsentItems();
     }
 
     public Mono<Void> markAsSent(Long id) {

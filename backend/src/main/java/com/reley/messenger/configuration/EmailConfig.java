@@ -49,6 +49,18 @@ public class EmailConfig {
                 "mail.smtp.starttls.enable",
                 smtp.starttls.enable
         );
+        properties.put(
+                "mail.smtp.connectiontimeout",
+                "30000"
+        );
+        properties.put(
+                "mail.smtp.timeout",
+                "30000"
+        );
+        properties.put(
+                "mail.smtp.writetimeout",
+                "30000"
+        );
 
         return sender;
     }

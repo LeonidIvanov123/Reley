@@ -1,5 +1,6 @@
 package com.reley.messenger.notification.repository;
 
+import com.reley.messenger.notification.dto.EmailNotificationItem;
 import com.reley.messenger.notification.entity.EmailNotification;
 import org.springframework.data.r2dbc.repository.Modifying;
 import org.springframework.data.r2dbc.repository.Query;
@@ -55,4 +56,40 @@ public interface EmailNotificationRepository extends ReactiveCrudRepository<Emai
             Long id,
             OffsetDateTime sentAt
     );
+
+    @Query("""
+            SELECT
+                en.id AS notification_id,
+                en.user_id AS user_id,
+                recipient.email AS email,
+                en.dialog_id AS dialog_id,
+                d.dialog_name AS dialog_name,
+                en.message_id AS message_id,
+                m.sender_id AS sender_id,
+                sender.name AS sender_name,
+                sender.email AS sender_email,
+                m.content AS content,
+                m.created_at AS created_at
+            FROM email_notifications en
+
+            JOIN users recipient
+                ON recipient.id = en.user_id
+
+            JOIN dialogs d
+                ON d.id = en.dialog_id
+
+            JOIN messages m
+                ON m.id = en.message_id
+
+            JOIN users sender
+                ON sender.id = m.sender_id
+
+            WHERE en.sent_at IS NULL
+
+            ORDER BY
+                en.user_id,
+                en.created_at
+            """)
+    Flux<EmailNotificationItem> findUnsentItems();
+
 }
