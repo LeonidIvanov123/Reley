@@ -11,5 +11,6 @@ public record UserResponse(
         OffsetDateTime lastSeenAt,
         boolean hiddenFromDirectory,
         String avatar,
-        String avatarContentType) {
+        String avatarContentType,
+        Integer emailNotificationMinutes) {
 }

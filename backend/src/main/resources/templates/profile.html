@@ -2,11 +2,15 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Профиль — Reley</title>
 
     <style>
+
         * {
             box-sizing: border-box;
         }
@@ -220,6 +224,7 @@
         }
 
         @media (max-width: 480px) {
+
             body {
                 padding: 20px 12px;
             }
@@ -240,7 +245,9 @@
                 width: 100%;
             }
         }
+
     </style>
+
 </head>
 
 <body>
@@ -275,9 +282,11 @@
     <div class="card">
 
         <!-- Аватар -->
+
         <div th:replace="~{fragments/avatar :: avatar(${user}, 76)}"></div>
 
         <!-- Имя -->
+
         <div class="profile-name"
              th:text="${user.name != null and !user.name.isEmpty()
                        ? user.name
@@ -286,6 +295,7 @@
         </div>
 
         <!-- Username -->
+
         <div class="profile-username"
              th:if="${user.username != null and !user.username.isEmpty()}"
              th:text="'@' + ${user.username}">
@@ -293,9 +303,11 @@
         </div>
 
         <!-- Статус -->
+
         <div class="profile-status">
 
             <!-- Online -->
+
             <span class="profile-status-dot online"
                   th:if="${online}">
             </span>
@@ -306,6 +318,7 @@
             </span>
 
             <!-- Offline -->
+
             <span class="profile-status-dot"
                   th:unless="${online}">
             </span>
@@ -330,7 +343,8 @@
 
         </div>
 
-        <!-- Email показываем для любого профиля -->
+        <!-- Email -->
+
         <div class="profile-email"
              th:text="${user.email}">
             user@example.com
@@ -432,6 +446,25 @@
 
             </div>
 
+            <div class="field">
+
+                <div class="field-label">
+                    Уведомления о новых сообщениях по email
+                </div>
+
+                <div class="field-value"
+                     th:if="${user.emailNotificationMinutes == null}">
+                    Отключены
+                </div>
+
+                <div class="field-value"
+                     th:if="${user.emailNotificationMinutes != null}"
+                     th:text="'Через ' + ${user.emailNotificationMinutes} + ' минут'">
+                    Через 10 минут
+                </div>
+
+            </div>
+
             <div class="actions">
 
                 <a href="/profile/edit"
@@ -469,4 +502,5 @@
 </div>
 
 </body>
+
 </html>

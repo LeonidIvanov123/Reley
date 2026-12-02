@@ -46,4 +46,8 @@ public class User {
 
     @Column("updated_at")
     private OffsetDateTime updatedAt;
+
+    @Column("email_notification_minutes")
+    private Integer emailNotificationMinutes;
+
 }

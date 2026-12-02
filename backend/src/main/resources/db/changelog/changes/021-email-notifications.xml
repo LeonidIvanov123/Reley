@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+            http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="021-email-notifications" author="reley">
+
+        <createTable tableName="email_notifications">
+
+            <column name="id" type="BIGINT">
+                <constraints
+                        primaryKey="true"
+                        nullable="false"/>
+            </column>
+
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="dialog_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="message_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="sent_at" type="TIMESTAMP WITH TIME ZONE"/>
+
+        </createTable>
+
+        <addAutoIncrement
+                tableName="email_notifications"
+                columnName="id"
+                columnDataType="BIGINT"/>
+
+        <addForeignKeyConstraint
+                baseTableName="email_notifications"
+                baseColumnNames="user_id"
+                referencedTableName="users"
+                referencedColumnNames="id"
+                constraintName="fk_email_notifications_user"/>
+
+        <addForeignKeyConstraint
+                baseTableName="email_notifications"
+                baseColumnNames="dialog_id"
+                referencedTableName="dialogs"
+                referencedColumnNames="id"
+                constraintName="fk_email_notifications_dialog"/>
+
+        <addForeignKeyConstraint
+                baseTableName="email_notifications"
+                baseColumnNames="message_id"
+                referencedTableName="messages"
+                referencedColumnNames="id"
+                constraintName="fk_email_notifications_message"/>
+
+        <addUniqueConstraint
+                tableName="email_notifications"
+                columnNames="user_id, message_id"
+                constraintName="uk_email_notifications_user_message"/>
+
+        <createIndex
+                tableName="email_notifications"
+                indexName="idx_email_notifications_user_sent_at">
+            <column name="user_id"/>
+            <column name="sent_at"/>
+        </createIndex>
+
+        <addColumn tableName="users">
+
+            <column name="email_notification_minutes" type="INTEGER"/>
+
+        </addColumn>
+
+    </changeSet>
+
+</databaseChangeLog>

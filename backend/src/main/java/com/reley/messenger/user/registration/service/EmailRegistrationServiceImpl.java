@@ -4,7 +4,7 @@ import com.reley.messenger.exception.EmailAlreadyRegisteredException;
 import com.reley.messenger.exception.InvalidVerificationCodeException;
 import com.reley.messenger.exception.PasswordAlreadyExistsException;
 import com.reley.messenger.exception.VerificationCodeExpiredException;
-import com.reley.messenger.notification.EmailService;
+import com.reley.messenger.email.EmailService;
 import com.reley.messenger.user.dto.CreateUserRequest;
 import com.reley.messenger.user.entity.Credential;
 import com.reley.messenger.user.registration.entity.EmailVerificationCode;

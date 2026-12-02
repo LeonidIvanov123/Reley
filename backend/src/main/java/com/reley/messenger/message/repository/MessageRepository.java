@@ -1,6 +1,7 @@
 package com.reley.messenger.message.repository;
 
 import com.reley.messenger.message.entity.Message;
+import com.reley.messenger.notification.dto.NotificationCandidate;
 import org.springframework.data.r2dbc.repository.Modifying;
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
@@ -172,5 +173,53 @@ public interface MessageRepository extends ReactiveCrudRepository<Message, Long>
             String query,
             int limit
     );
+
+    @Query("""
+        SELECT m.*
+        FROM messages m
+        WHERE m.dialog_id = :dialogId
+          AND m.sender_id <> :userId
+          AND m.created_at <= :before
+          AND (
+                :lastReadMessageId IS NULL
+                OR m.id > :lastReadMessageId
+              )
+        ORDER BY m.id
+        """)
+    Flux<Message> findUnreadForNotification(
+            Long dialogId,
+            Long userId,
+            Long lastReadMessageId,
+            OffsetDateTime before
+    );
+
+    @Query("""
+        SELECT
+            dp.user_id AS user_id,
+            m.dialog_id AS dialog_id,
+            m.id AS message_id
+        FROM dialog_participants dp
+        JOIN users u
+            ON u.id = dp.user_id
+        JOIN messages m
+            ON m.dialog_id = dp.dialog_id
+        WHERE u.email_notification_minutes IS NOT NULL
+          AND m.sender_id <> dp.user_id
+          AND m.created_at <= (
+                CURRENT_TIMESTAMP
+                - (u.email_notification_minutes * INTERVAL '1 minute')
+          )
+          AND (
+                dp.last_read_message_id IS NULL
+                OR m.id > dp.last_read_message_id
+          )
+          AND NOT EXISTS (
+                SELECT 1
+                FROM email_notifications en
+                WHERE en.user_id = dp.user_id
+                  AND en.message_id = m.id
+          )
+        """)
+    Flux<NotificationCandidate> findNotificationCandidates();
 
 }

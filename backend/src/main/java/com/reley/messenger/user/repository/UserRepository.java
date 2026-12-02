@@ -26,7 +26,7 @@ public interface UserRepository extends ReactiveCrudRepository<User, Long> {
     @Modifying
     @Query("""
         UPDATE users SET email = :email, name = :name, phone = :phone, username = :username, 
-                hidden_from_directory = :hiddenFromDirectory, updated_at = :updatedAt
+                hidden_from_directory = :hiddenFromDirectory, updated_at = :updatedAt, email_notification_minutes = :emailNotificationMinutes
         WHERE id = :userId
         """)
     Mono<Integer> updateProfile(
@@ -36,7 +36,8 @@ public interface UserRepository extends ReactiveCrudRepository<User, Long> {
             String phone,
             String username,
             boolean hiddenFromDirectory,
-            OffsetDateTime updatedAt
+            OffsetDateTime updatedAt,
+            Integer emailNotificationMinutes
     );
 
     @Query("""

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Новые сообщения — Reley</title>
+</head>
+
+<body style="
+    margin: 0;
+    padding: 0;
+    background-color: #f4f6f8;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #202124;
+">
+
+<table
+        role="presentation"
+        width="100%"
+        cellspacing="0"
+        cellpadding="0"
+        border="0"
+        style="background-color: #f4f6f8;"
+>
+    <tr>
+        <td
+                align="center"
+                style="padding: 32px 16px;"
+        >
+
+            <table
+                    role="presentation"
+                    width="100%"
+                    cellspacing="0"
+                    cellpadding="0"
+                    border="0"
+                    style="
+                        max-width: 600px;
+                        background-color: #ffffff;
+                        border-radius: 12px;
+                        overflow: hidden;
+                    "
+            >
+
+                <!-- Header -->
+
+                <tr>
+                    <td
+                            style="
+                                padding: 24px 28px;
+                                background-color: #3978d5;
+                            "
+                    >
+
+                        <div style="
+                            font-size: 24px;
+                            line-height: 30px;
+                            font-weight: 600;
+                            color: #ffffff;
+                        ">
+                            Reley
+                        </div>
+
+                    </td>
+                </tr>
+
+                <!-- Content -->
+
+                <tr>
+                    <td
+                            style="
+                                padding: 28px;
+                            "
+                    >
+
+                        <div style="
+                            font-size: 22px;
+                            line-height: 28px;
+                            font-weight: 600;
+                            margin-bottom: 8px;
+                        ">
+                            Новые сообщения
+                        </div>
+
+                        <div style="
+                            font-size: 15px;
+                            line-height: 22px;
+                            color: #6b7280;
+                            margin-bottom: 24px;
+                        "
+                             th:text="'У вас ' + ${messages.size()} + ' новых сообщений'"
+                        >
+                            У вас 4 новых сообщения
+                        </div>
+
+
+                        <!-- Messages -->
+
+                        <div th:each="message : ${messages}"
+                             style="
+                                 margin-bottom: 12px;
+                             "
+                        >
+
+                            <a
+                                    th:href="${message.dialogUrl}"
+                                    style="
+                                        display: block;
+                                        text-decoration: none;
+                                        color: inherit;
+                                        border: 1px solid #e5e7eb;
+                                        border-radius: 10px;
+                                        padding: 16px;
+                                    "
+                            >
+
+                                <!-- Dialog -->
+
+                                <div
+                                        style="
+                                            font-size: 14px;
+                                            line-height: 20px;
+                                            font-weight: 600;
+                                            color: #3978d5;
+                                            margin-bottom: 6px;
+                                        "
+                                        th:text="${message.dialogName}"
+                                >
+                                    Рабочий чат
+                                </div>
+
+
+                                <!-- Sender -->
+
+                                <div
+                                        style="
+                                            font-size: 15px;
+                                            line-height: 21px;
+                                            font-weight: 600;
+                                            color: #202124;
+                                            margin-bottom: 4px;
+                                        "
+                                        th:text="${message.senderName}"
+                                >
+                                    Иван Петров
+                                </div>
+
+
+                                <!-- Message -->
+
+                                <div
+                                        style="
+                                            font-size: 15px;
+                                            line-height: 22px;
+                                            color: #374151;
+                                            word-break: break-word;
+                                        "
+                                        th:text="${message.content}"
+                                >
+                                    Привет! Посмотри, пожалуйста, сообщение.
+                                </div>
+
+
+                                <!-- Time -->
+
+                                <div
+                                        style="
+                                            font-size: 12px;
+                                            line-height: 18px;
+                                            color: #9ca3af;
+                                            margin-top: 8px;
+                                        "
+                                        th:text="${message.createdAt}"
+                                >
+                                    Сегодня, 09:14
+                                </div>
+
+                            </a>
+
+                        </div>
+
+
+                        <!-- Button -->
+
+                        <table
+                                role="presentation"
+                                cellspacing="0"
+                                cellpadding="0"
+                                border="0"
+                                width="100%"
+                                style="margin-top: 24px;"
+                        >
+                            <tr>
+                                <td align="center">
+
+                                    <a
+                                            th:href="${releyUrl}"
+                                            style="
+                                                display: inline-block;
+                                                padding: 12px 24px;
+                                                background-color: #3978d5;
+                                                color: #ffffff;
+                                                text-decoration: none;
+                                                border-radius: 8px;
+                                                font-size: 15px;
+                                                line-height: 20px;
+                                                font-weight: 600;
+                                            "
+                                    >
+                                        Открыть Reley
+                                    </a>
+
+                                </td>
+                            </tr>
+                        </table>
+
+                    </td>
+                </tr>
+
+
+                <!-- Footer -->
+
+                <tr>
+                    <td
+                            style="
+                                padding: 20px 28px;
+                                border-top: 1px solid #e5e7eb;
+                                font-size: 12px;
+                                line-height: 18px;
+                                color: #9ca3af;
+                                text-align: center;
+                            "
+                    >
+                        Это автоматическое уведомление Reley.
+                    </td>
+                </tr>
+
+            </table>
+
+        </td>
+    </tr>
+</table>
+
+</body>
+</html>
