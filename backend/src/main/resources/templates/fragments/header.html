@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:fragment="notifications">
+
+    <div class="notification-wrapper">
+
+        <button
+                id="notificationBell"
+                class="notification-bell"
+                type="button"
+                aria-label="Уведомления">
+
+            <span class="notification-bell-icon">
+                🔔
+            </span>
+
+            <span
+                    id="notificationBadge"
+                    class="notification-badge"
+                    hidden>
+            </span>
+
+        </button>
+
+        <div
+                id="notificationDropdown"
+                class="notification-dropdown"
+                hidden>
+
+            <div class="notification-header">
+                Уведомления
+            </div>
+
+            <div
+                    id="notificationList"
+                    class="notification-list">
+            </div>
+
+            <div
+                    id="notificationEmpty"
+                    class="notification-empty">
+                Новых уведомлений нет
+            </div>
+
+        </div>
+
+    </div>
+
+</th:block>
+
+</html>

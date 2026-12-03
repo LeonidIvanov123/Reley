@@ -35,6 +35,129 @@ const cancelEditButton =
 
 /*
  * =========================
+ * Уведомление о новом сообщении
+ * из другого диалога
+ * =========================
+ */
+
+const newMessageNotification =
+    document.getElementById(
+        'new-message-notification'
+    );
+
+const newMessageNotificationSender =
+    document.getElementById(
+        'new-message-notification-sender'
+    );
+
+const newMessageNotificationContent =
+    document.getElementById(
+        'new-message-notification-content'
+    );
+
+let newMessageNotificationTimer =
+    null;
+
+let currentNewMessageNotification =
+    null;
+
+
+function showNewMessageNotification(
+    wsEvent
+) {
+
+    if (!newMessageNotification) {
+        return;
+    }
+
+    if (
+        Number(wsEvent.dialogId) ===
+        Number(dialogId)
+    ) {
+        return;
+    }
+
+    const message =
+        wsEvent.payload;
+
+    if (!message) {
+        return;
+    }
+
+    currentNewMessageNotification =
+        wsEvent;
+
+    const senderName =
+        message.senderName
+        || message.senderEmail
+        || 'Новое сообщение';
+
+    newMessageNotificationSender.textContent =
+        senderName;
+
+    newMessageNotificationContent.textContent =
+        message.content
+        || 'Новое сообщение';
+
+    newMessageNotification.hidden =
+        false;
+
+    if (newMessageNotificationTimer) {
+        clearTimeout(
+            newMessageNotificationTimer
+        );
+    }
+
+    newMessageNotificationTimer =
+        setTimeout(() => {
+
+            newMessageNotification.hidden =
+                true;
+
+            currentNewMessageNotification =
+                null;
+
+        }, 10_000);
+}
+
+
+if (newMessageNotification) {
+
+    newMessageNotification.addEventListener(
+        'click',
+        () => {
+
+            if (!currentNewMessageNotification) {
+                return;
+            }
+
+            const targetDialogId =
+                currentNewMessageNotification.dialogId;
+
+            if (!targetDialogId) {
+                return;
+            }
+
+            window.location.href =
+                `/dialogs/${targetDialogId}`;
+        }
+    );
+}
+
+
+document.addEventListener(
+    'reley:new-message',
+    event => {
+
+        showNewMessageNotification(
+            event.detail
+        );
+
+    }
+);
+
+/*
+ * =========================
  * Reply
  * =========================
  */
@@ -2260,109 +2383,61 @@ let selectedMessage =
 let longPressTimer =
     null;
 
-
 /*
  * =========================
- * WebSocket
+ * WebSocket events
+ * =========================
+ *
+ * Сам WebSocket создаётся
+ * в notifications.js.
+ *
+ * Здесь только подписываемся
+ * на события.
  * =========================
  */
 
-const wsProtocol =
-    window.location.protocol === 'https:'
-        ? 'wss:'
-        : 'ws:';
+document.addEventListener(
+    'reley:new-message',
+    event => {
 
-const socket =
-    new WebSocket(
-        `${wsProtocol}//${window.location.host}/ws`
-    );
-
-
-socket.onopen = () => {
-
-    console.log(
-        'WebSocket connected'
-    );
-};
-
-
-socket.onclose = () => {
-
-    console.log(
-        'WebSocket disconnected'
-    );
-};
-
-
-socket.onerror = error => {
-
-    console.error(
-        'WebSocket error:',
-        error
-    );
-};
-
-
-socket.onmessage = event => {
-
-    try {
-
-        const wsEvent =
-            JSON.parse(
-                event.data
-            );
-
-        console.log(
-            'WebSocket event:',
-            wsEvent
-        );
-
-        switch (wsEvent.type) {
-
-            case 'NEW_MESSAGE':
-
-                handleNewMessage(
-                    wsEvent
-                );
-
-                break;
-
-            case 'MESSAGE_READ':
-
-                handleMessageRead(
-                    wsEvent
-                );
-
-                break;
-
-            case 'MESSAGE_EDITED':
-
-                handleMessageEdited(
-                    wsEvent
-                );
-
-                break;
-
-            case 'MESSAGE_REACTION_CHANGED':
-
-                handleMessageReactionChanged(
-                    wsEvent
-                );
-
-                break;
-
-            default:
-                break;
-        }
-
-    } catch (error) {
-
-        console.error(
-            'Failed to process WebSocket event:',
-            error
+        handleNewMessage(
+            event.detail
         );
     }
-};
+);
+
+
+document.addEventListener(
+    'reley:message-read',
+    event => {
+
+        handleMessageRead(
+            event.detail
+        );
+    }
+);
+
+
+document.addEventListener(
+    'reley:message-edited',
+    event => {
+
+        handleMessageEdited(
+            event.detail
+        );
+    }
+);
+
+
+document.addEventListener(
+    'reley:message-reaction-changed',
+    event => {
+
+        handleMessageReactionChanged(
+            event.detail
+        );
+    }
+);
 
 function handleMessageEdited(wsEvent) {
 
