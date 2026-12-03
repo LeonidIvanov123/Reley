@@ -8,7 +8,11 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
+    <link rel="icon" href="/favicon.ico">
+
     <title>Reley Messenger</title>
+
+    <link rel="stylesheet" href="/css/header.css">
 
     <style>
 
@@ -710,13 +714,20 @@
 
         </div>
 
-        <a href="/profile"
-           class="profile-link">
-            Профиль
-        </a>
+        <div style="display: flex;
+                    align-items: center;
+                    gap: 10px;">
+
+            <div th:replace="~{fragments/header :: notifications}"></div>
+
+            <a href="/profile"
+               class="profile-link">
+                Профиль
+            </a>
+
+        </div>
 
     </div>
-
 
     <div th:replace="~{fragments/show_error :: show-error}"></div>
 
@@ -1023,14 +1034,6 @@
 
 </div>
 
-
-<audio id="messageSound"
-       preload="auto">
-
-    <source src="/sounds/message.mp3"
-            type="audio/mpeg">
-
-</audio>
 
 
 <!-- ВАЖНО: здесь должен быть th:inline="javascript" -->
@@ -1998,194 +2001,10 @@
 
 
     /*
-     * WebSocket
-     */
-
-    const wsProtocol =
-        window.location.protocol === 'https:'
-            ? 'wss:'
-            : 'ws:';
-
-
-    const socket =
-        new WebSocket(
-            `${wsProtocol}//${window.location.host}/ws`
-        );
-
-
-    socket.onopen = () => {
-
-        console.log(
-            'WebSocket connected'
-        );
-
-    };
-
-
-    socket.onclose = () => {
-
-        console.log(
-            'WebSocket disconnected'
-        );
-
-    };
-
-
-    socket.onerror = error => {
-
-        console.error(
-            'WebSocket error:',
-            error
-        );
-
-    };
-
-
-    socket.onmessage = event => {
-
-        try {
-
-            const wsEvent =
-                JSON.parse(
-                    event.data
-                );
-
-
-            console.log(
-                'WebSocket event:',
-                wsEvent
-            );
-
-
-            if (
-                wsEvent.type ===
-                'DIALOG_UPDATED'
-            ) {
-
-                handleDialogUpdated(
-                    wsEvent
-                );
-
-            }
-
-
-            if (
-                wsEvent.type ===
-                'NEW_MESSAGE'
-            ) {
-
-                playMessageSound();
-
-            }
-
-
-        } catch (error) {
-
-            console.error(
-                'Failed to process WebSocket event:',
-                error
-            );
-
-        }
-
-    };
-
-
-    /*
-     * Звуковое уведомление
-     */
-
-    let audioUnlocked =
-        false;
-
-
-    function playMessageSound() {
-
-        const sound =
-            document.getElementById(
-                'messageSound'
-            );
-
-
-        if (!sound) {
-            return;
-        }
-
-
-        sound.currentTime =
-            0;
-
-
-        sound.play()
-            .catch(
-                error => {
-
-                    console.debug(
-                        'Message sound was blocked by browser:',
-                        error
-                    );
-
-                }
-            );
-
-    }
-
-
-    document.addEventListener(
-        'click',
-        () => {
-
-            if (audioUnlocked) {
-                return;
-            }
-
-
-            const sound =
-                document.getElementById(
-                    'messageSound'
-                );
-
-
-            if (!sound) {
-                return;
-            }
-
-
-            sound.volume =
-                0;
-
-
-            sound.play()
-                .then(
-                    () => {
-
-                        sound.pause();
-
-                        sound.currentTime =
-                            0;
-
-                        sound.volume =
-                            1;
-
-                        audioUnlocked =
-                            true;
-
-                    }
-                )
-                .catch(
-                    () => {
-                    }
-                );
-
-        },
-        {
-            once: true
-        }
-    );
-
-
-    /*
      * Обновление диалога через WebSocket
+     *
+     * WebSocket connection and NEW_MESSAGE events
+     * are handled by notifications.js.
      */
 
     function handleDialogUpdated(
@@ -2483,7 +2302,19 @@
 
     }
 
+
+    document.addEventListener(
+        'reley:dialog-updated',
+        event => {
+            handleDialogUpdated(
+                event.detail
+            );
+        }
+    );
+
 </script>
+
+<script src="/js/notifications.js" defer></script>
 
 </body>
 </html>

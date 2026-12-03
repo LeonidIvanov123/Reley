@@ -31,6 +31,22 @@
          )}">
     </div>
 
+    <div
+            id="new-message-notification"
+            class="new-message-notification"
+            hidden>
+
+        <div
+                id="new-message-notification-sender"
+                class="new-message-notification-sender">
+        </div>
+
+        <div
+                id="new-message-notification-content"
+                class="new-message-notification-content">
+        </div>
+
+    </div>
 
     <div class="chat">
 
@@ -292,7 +308,12 @@
 <div th:replace="~{dialogs/dialog-fragments/context-menu :: context-menu}">
 </div>
 
+<script th:inline="javascript">
+    window.currentDialogId =
+        /*[[${dialog.id}]]*/ 0;
+</script>
 
+<script th:src="@{/js/notifications.js}"></script>
 <script th:src="@{/js/dialog.js}"></script>
 
 </body>

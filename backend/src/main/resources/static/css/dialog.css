@@ -139,6 +139,54 @@ body {
     color: #3978d5;
 }
 
+.new-message-notification {
+    position: fixed;
+
+    top: 70px;
+    right: 20px;
+
+    z-index: 1000;
+
+    width: min(420px, calc(100% - 32px));
+
+    padding: 12px 16px;
+
+    background: #ffffff;
+
+    border: 1px solid #d9e2f0;
+
+    border-radius: 12px;
+
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+
+    cursor: pointer;
+
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
+}
+
+.new-message-notification[hidden] {
+    display: none;
+}
+
+.new-message-notification-sender {
+    font-weight: 600;
+
+    color: #3978d5;
+
+    margin-bottom: 4px;
+}
+
+.new-message-notification-content {
+    color: #333333;
+
+    white-space: nowrap;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+}
 
 /* =========================
    Message search
