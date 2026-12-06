@@ -9,7 +9,14 @@ public enum WebSocketEventType {
     DIALOG_UPDATED,
     MESSAGE_REACTION_CHANGED,
     USER_ONLINE,
-    USER_OFFLINE;
+    USER_OFFLINE,
+
+    // Клиент -> сервер
+    TYPING,
+    STOP_TYPING,
+    // Сервер -> клиенты
+    USER_TYPING,
+    USER_STOP_TYPING;
 
     @Override
     public String toString() {

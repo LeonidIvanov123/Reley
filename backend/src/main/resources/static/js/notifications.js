@@ -1,10 +1,16 @@
+
 (() => {
 
     const MAX_NOTIFICATIONS = 50;
     const MESSAGE_SOUND_URL = '/sounds/message.mp3';
 
+    const TYPING_HEARTBEAT_INTERVAL = 2000;
+
     let socket = null;
     let reconnectTimer = null;
+
+    let typingDialogId = null;
+    let typingHeartbeatTimer = null;
 
     const notifications = [];
 
@@ -115,10 +121,6 @@
         /*
          * Если пользователь уже находится в этом диалоге,
          * notification для него не показываем.
-         *
-         * Страница диалога может установить:
-         *
-         * window.currentDialogId = 123;
          */
         if (
             window.currentDialogId != null
@@ -397,6 +399,170 @@
 
     /*
      * ---------------------------------------------------------
+     * Client WebSocket events
+     * ---------------------------------------------------------
+     */
+
+    function sendClientEvent(type, dialogId) {
+
+        if (
+            !socket
+            || socket.readyState !== WebSocket.OPEN
+        ) {
+            return false;
+        }
+
+        try {
+
+            socket.send(
+                JSON.stringify({
+                    type: type,
+                    dialogId: dialogId
+                })
+            );
+
+            return true;
+
+        } catch (error) {
+
+            console.error(
+                'Не удалось отправить WebSocket event',
+                error
+            );
+
+            return false;
+        }
+    }
+
+
+    /*
+     * Начало набора текста.
+     *
+     * Повторные вызовы не отправляют TYPING.
+     * Вместо этого работает heartbeat.
+     */
+
+    function startTyping(dialogId) {
+
+        if (dialogId == null) {
+            return;
+        }
+
+        /*
+         * Если активен другой диалог,
+         * сначала завершаем предыдущий.
+         */
+
+        if (
+            typingDialogId !== null
+            && String(typingDialogId) !== String(dialogId)
+        ) {
+            stopTyping(typingDialogId);
+        }
+
+        /*
+         * Уже печатаем в этом диалоге.
+         */
+
+        if (
+            typingDialogId !== null
+            && String(typingDialogId) === String(dialogId)
+        ) {
+            return;
+        }
+
+        typingDialogId = dialogId;
+
+        /*
+         * Первое событие отправляем сразу.
+         */
+
+        sendClientEvent(
+            'TYPING',
+            typingDialogId
+        );
+
+        /*
+         * Heartbeat поддерживает состояние набора
+         * на сервере, пока пользователь печатает.
+         */
+
+        if (typingHeartbeatTimer === null) {
+
+            typingHeartbeatTimer = setInterval(() => {
+
+                if (typingDialogId === null) {
+                    return;
+                }
+
+                sendClientEvent(
+                    'TYPING',
+                    typingDialogId
+                );
+
+            }, TYPING_HEARTBEAT_INTERVAL);
+        }
+    }
+
+
+    /*
+     * Завершение набора текста.
+     */
+
+    function stopTyping(dialogId) {
+
+        if (typingDialogId === null) {
+            return;
+        }
+
+        /*
+         * Не позволяем остановить набор
+         * в другом диалоге.
+         */
+
+        if (
+            dialogId != null
+            && String(typingDialogId) !== String(dialogId)
+        ) {
+            return;
+        }
+
+        const activeDialogId =
+            typingDialogId;
+
+        typingDialogId = null;
+
+        if (typingHeartbeatTimer !== null) {
+
+            clearInterval(typingHeartbeatTimer);
+
+            typingHeartbeatTimer = null;
+        }
+
+        sendClientEvent(
+            'STOP_TYPING',
+            activeDialogId
+        );
+    }
+
+
+    /*
+     * При закрытии страницы пытаемся отправить STOP_TYPING.
+     *
+     * Если соединение уже закрывается, сервер всё равно
+     * снимет состояние по своему таймауту.
+     */
+
+    window.addEventListener(
+        'pagehide',
+        () => {
+            stopTyping(typingDialogId);
+        }
+    );
+
+
+    /*
+     * ---------------------------------------------------------
      * WebSocket
      * ---------------------------------------------------------
      */
@@ -428,6 +594,20 @@
             console.debug(
                 'WebSocket подключен'
             );
+
+            /*
+             * Если пользователь продолжает печатать
+             * после переподключения, восстанавливаем
+             * состояние на сервере.
+             */
+
+            if (typingDialogId !== null) {
+
+                sendClientEvent(
+                    'TYPING',
+                    typingDialogId
+                );
+            }
         };
 
         socket.onmessage = event => {
@@ -495,6 +675,14 @@
                 handleDialogUpdated(event);
                 break;
 
+            case 'USER_TYPING':
+                handleUserTyping(event);
+                break;
+
+            case 'USER_STOP_TYPING':
+                handleUserStopTyping(event);
+                break;
+
             default:
                 break;
         }
@@ -506,6 +694,7 @@
         /*
          * Создаём notification только из NEW_MESSAGE.
          */
+
         addNotification(event);
 
         /*
@@ -514,6 +703,7 @@
          * Это позволяет index.html сохранить
          * свою существующую логику.
          */
+
         document.dispatchEvent(
             new CustomEvent(
                 'reley:new-message',
@@ -524,43 +714,45 @@
         );
     }
 
-function handleMessageRead(event) {
 
-    document.dispatchEvent(
-        new CustomEvent(
-            'reley:message-read',
-            {
-                detail: event
-            }
-        )
-    );
-}
+    function handleMessageRead(event) {
 
-
-function handleMessageEdited(event) {
-
-    document.dispatchEvent(
-        new CustomEvent(
-            'reley:message-edited',
-            {
-                detail: event
-            }
-        )
-    );
-}
+        document.dispatchEvent(
+            new CustomEvent(
+                'reley:message-read',
+                {
+                    detail: event
+                }
+            )
+        );
+    }
 
 
-function handleMessageReactionChanged(event) {
+    function handleMessageEdited(event) {
 
-    document.dispatchEvent(
-        new CustomEvent(
-            'reley:message-reaction-changed',
-            {
-                detail: event
-            }
-        )
-    );
-}
+        document.dispatchEvent(
+            new CustomEvent(
+                'reley:message-edited',
+                {
+                    detail: event
+                }
+            )
+        );
+    }
+
+
+    function handleMessageReactionChanged(event) {
+
+        document.dispatchEvent(
+            new CustomEvent(
+                'reley:message-reaction-changed',
+                {
+                    detail: event
+                }
+            )
+        );
+    }
+
 
     function handleDialogUpdated(event) {
 
@@ -570,9 +762,42 @@ function handleMessageReactionChanged(event) {
          * Просто передаём событие странице,
          * чтобы index.html обновил карточку диалога.
          */
+
         document.dispatchEvent(
             new CustomEvent(
                 'reley:dialog-updated',
+                {
+                    detail: event
+                }
+            )
+        );
+    }
+
+
+    /*
+     * ---------------------------------------------------------
+     * Typing events from server
+     * ---------------------------------------------------------
+     */
+
+    function handleUserTyping(event) {
+
+        document.dispatchEvent(
+            new CustomEvent(
+                'reley:user-typing',
+                {
+                    detail: event
+                }
+            )
+        );
+    }
+
+
+    function handleUserStopTyping(event) {
+
+        document.dispatchEvent(
+            new CustomEvent(
+                'reley:user-stop-typing',
                 {
                     detail: event
                 }
@@ -615,6 +840,10 @@ function handleMessageReactionChanged(event) {
         connect: connectWebSocket,
 
         add: addNotification,
+
+        startTyping: startTyping,
+
+        stopTyping: stopTyping,
 
         clear: () => {
 

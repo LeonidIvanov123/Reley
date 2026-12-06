@@ -22,6 +22,8 @@ import java.util.Objects;
 public class ReleyWebSocketHandler implements WebSocketHandler {
 
     private final ReleyWebSocketService webSocketService;
+    private final WebSocketClientEventService clientEventService;
+
     private final UserService userService;
     private final DialogParticipantRepository dialogParticipantRepository;
 
@@ -49,10 +51,7 @@ public class ReleyWebSocketHandler implements WebSocketHandler {
                     boolean wasOnline =
                             webSocketService.isOnline(userId);
 
-                    webSocketService.addSession(
-                            userId,
-                            session
-                    );
+                    webSocketService.addSession(userId, session);
 
                     Mono<Void> onlineNotification =
                             wasOnline
@@ -66,16 +65,23 @@ public class ReleyWebSocketHandler implements WebSocketHandler {
                     return onlineNotification
                             .then(
                                     session.receive()
-                                            .then()
-                            )
-                            .then(
-                                    Mono.defer(() ->
-                                            handleDisconnect(
-                                                    userId,
-                                                    session
+                                            .concatMap(message ->
+                                                    clientEventService.handle(userId, message.getPayloadAsText())
                                             )
-                                    )
-                            );
+                                            .then()
+                                            .onErrorResume(error -> {
+
+                                                log.error(
+                                                        "WebSocket receive error: user={}, session={}",
+                                                        userId,
+                                                        session.getId(),
+                                                        error
+                                                );
+
+                                                return Mono.empty();
+                                            })
+                            )
+                            .then(Mono.defer(() -> handleDisconnect(userId, session)));
                 });
     }
 
@@ -83,12 +89,6 @@ public class ReleyWebSocketHandler implements WebSocketHandler {
 
         webSocketService.removeSession(userId, session);
 
-        /*
-         * У пользователя могла закрыться одна из нескольких
-         * WebSocket-сессий.
-         *
-         * Если осталась хотя бы одна — пользователь всё ещё online.
-         */
         if (webSocketService.isOnline(userId)) {
             return Mono.empty();
         }
