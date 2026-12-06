@@ -202,6 +202,22 @@ let editingMessageId = null;
 
 /*
  * =========================
+ * Индикатор набора сообщения
+ * =========================
+ */
+
+const typingIndicator =
+    document.getElementById('typing-indicator');
+
+const typingIndicatorText =
+    document.getElementById('typing-indicator-text');
+
+let typingTimeout = null;
+
+const typingUsers = new Map();
+
+/*
+ * =========================
  * Поиск сообщений
  * =========================
  */
@@ -2328,6 +2344,55 @@ async function uploadAttachment(
     }
 }
 
+/*
+ * =========================
+ * Отправка статуса набора
+ * =========================
+ */
+
+function stopTypingIndicator() {
+    clearTimeout(typingTimeout);
+    typingTimeout = null;
+
+    window.releyNotifications?.stopTyping(dialogId);
+}
+
+
+if (messageInput) {
+
+    messageInput.addEventListener('input', () => {
+
+        // При редактировании старого сообщения
+        // статус набора не отправляем.
+        if (editingMessageId !== null) {
+            stopTypingIndicator();
+            return;
+        }
+
+        // Если поле пустое — прекращаем набор.
+        if (!messageInput.value.trim()) {
+            stopTypingIndicator();
+            return;
+        }
+
+        // Сообщаем серверу, что пользователь печатает.
+        window.releyNotifications?.startTyping(dialogId);
+
+        // Если пользователь перестал вводить текст,
+        // через 1.5 секунды отправляем STOP_TYPING.
+        clearTimeout(typingTimeout);
+
+        typingTimeout = setTimeout(() => {
+            stopTypingIndicator();
+        }, 1500);
+    });
+
+    // При потере фокуса тоже прекращаем набор.
+    messageInput.addEventListener(
+        'blur',
+        stopTypingIndicator
+    );
+}
 
 /*
  * =========================
@@ -2438,6 +2503,125 @@ document.addEventListener(
         );
     }
 );
+
+/*
+ * =========================
+ * Пользователь печатает
+ * =========================
+ */
+
+document.addEventListener(
+    'reley:user-typing',
+    event => {
+
+        const wsEvent = event.detail;
+
+        if (
+            Number(wsEvent.dialogId) !==
+            Number(dialogId)
+        ) {
+            return;
+        }
+
+        const payload = wsEvent.payload;
+
+        if (!payload || !payload.userId) {
+            return;
+        }
+
+        // Не показываем собственный статус.
+        if (
+            String(payload.userId) ===
+            String(currentUserId)
+        ) {
+            return;
+        }
+
+        typingUsers.set(
+            String(payload.userId),
+            payload.userName || 'Пользователь'
+        );
+
+        renderTypingIndicator();
+    }
+);
+
+
+/*
+ * =========================
+ * Пользователь перестал печатать
+ * =========================
+ */
+
+document.addEventListener(
+    'reley:user-stop-typing',
+    event => {
+
+        const wsEvent = event.detail;
+
+        if (
+            Number(wsEvent.dialogId) !==
+            Number(dialogId)
+        ) {
+            return;
+        }
+
+        const payload = wsEvent.payload;
+
+        if (!payload || !payload.userId) {
+            return;
+        }
+
+        typingUsers.delete(
+            String(payload.userId)
+        );
+
+        renderTypingIndicator();
+    }
+);
+
+
+/*
+ * =========================
+ * Отображение индикатора
+ * =========================
+ */
+
+function renderTypingIndicator() {
+
+    if (!typingIndicator || !typingIndicatorText) {
+        return;
+    }
+
+    const names = Array.from(typingUsers.values());
+
+    if (names.length === 0) {
+
+        typingIndicator.hidden = true;
+
+        typingIndicatorText.textContent = '';
+
+        return;
+    }
+
+    if (names.length === 1) {
+
+        typingIndicatorText.textContent =
+            `${names[0]} печатает`;
+
+    } else if (names.length === 2) {
+
+        typingIndicatorText.textContent =
+            `${names[0]} и ${names[1]} печатают`;
+
+    } else {
+
+        typingIndicatorText.textContent =
+            `${names[0]} и ещё ${names.length - 1} печатают`;
+    }
+
+    typingIndicator.hidden = false;
+}
 
 function handleMessageEdited(wsEvent) {
 
@@ -4908,6 +5092,8 @@ sendForm.addEventListener(
 
         event.preventDefault();
 
+        stopTypingIndicator();
+
         const content =
             messageInput.value.trim();
 
@@ -5163,3 +5349,7 @@ function formatFileSize(
         (1024 * 1024 * 1024)
     ).toFixed(1)} ГБ`;
 }
+
+window.addEventListener('pagehide', () => {
+    stopTypingIndicator();
+});

@@ -9,6 +9,13 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
+    <link rel="manifest" th:href="@{/manifest.webmanifest}">
+    <meta name="theme-color" content="#3978d5">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Reley">
+    <link rel="apple-touch-icon" th:href="@{/icons/icon-192.png}">
+
     <title th:text="${dialog.dialogName} + ' — Reley'">
         Reley
     </title>
@@ -94,6 +101,19 @@
 
         </div>
 
+        <!-- =========================
+             Индикатор набора текста
+             ========================= -->
+
+        <div id="typing-indicator" class="typing-indicator" hidden>
+            <span id="typing-indicator-text"></span>
+
+            <span class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </span>
+        </div>
 
         <!-- =========================
              Ошибка отправки

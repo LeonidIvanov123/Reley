@@ -34,7 +34,18 @@ public class SecurityConfig {
                                 "/forgot-password",
                                 "/reset-password",
                                 "/auth/refresh",
-                                "/actuator/health"
+                                "/actuator/health",
+
+                                // PWA
+                                "/manifest.webmanifest",
+                                "/service-worker.js",
+
+                                // Статические ресурсы
+                                "/icons/**",
+                                "/css/**",
+                                "/js/**",
+                                "/images/**",
+                                "/favicon.ico"
                         ).permitAll()
                         .anyExchange().authenticated()
                 )
