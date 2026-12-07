@@ -484,6 +484,125 @@ body {
         0 4px 18px rgba(30, 50, 80, .05);
 }
 
+/* =========================
+   Закреплённые сообщения
+   ========================= */
+
+.pinned-messages {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    min-height: 58px;
+
+    padding: 8px 12px;
+
+    background: #ffffff;
+
+    border-bottom: 1px solid #e5e9f0;
+
+    box-shadow:
+        0 2px 6px rgba(30, 50, 80, .05);
+
+    overflow: hidden;
+}
+
+.pinned-messages-icon {
+    flex-shrink: 0;
+
+    width: 32px;
+    height: 32px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 8px;
+
+    background: #eef5ff;
+
+    font-size: 16px;
+}
+
+.pinned-messages-content {
+    min-width: 0;
+
+    flex: 1;
+
+    padding-left: 9px;
+
+    border-left: 3px solid #3978d5;
+
+    overflow: hidden;
+}
+
+.pinned-messages-title {
+    overflow: hidden;
+
+    color: #3978d5;
+
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 15px;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pinned-messages-preview {
+    margin-top: 2px;
+
+    overflow: hidden;
+
+    color: #4d5663;
+
+    font-size: 13px;
+    line-height: 18px;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pinned-messages-button {
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    border: none;
+    border-radius: 8px;
+
+    background: #f1f4f8;
+
+    color: #3978d5;
+
+    font-size: 25px;
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition:
+        background .15s,
+        color .15s,
+        transform .1s;
+}
+
+.pinned-messages-button:hover {
+    background: #e5edfa;
+
+    color: #2d68c0;
+}
+
+.pinned-messages-button:active {
+    transform: scale(.94);
+}
 
 /* =========================
    Сообщения
@@ -1589,6 +1708,25 @@ body {
     background: #eef5ff;
 }
 
+/* Закрепить */
+
+#pin-message-button {
+    color: #3978d5;
+
+    position: relative;
+
+    z-index: 1001;
+
+    pointer-events: auto;
+}
+
+#pin-message-button:hover {
+    background: #eef5ff;
+}
+
+#pin-message-button:active {
+    background: #dceaff;
+}
 
 /* =========================
    Attachment button
@@ -1889,6 +2027,37 @@ body {
 }
 
 @media (max-width: 600px) {
+
+    .pinned-messages {
+        min-height: 54px;
+
+        padding: 7px 10px;
+
+        gap: 8px;
+    }
+
+    .pinned-messages-icon {
+        width: 30px;
+        height: 30px;
+
+        font-size: 15px;
+    }
+
+    .pinned-messages-content {
+        padding-left: 8px;
+    }
+
+    .pinned-messages-preview {
+        font-size: 12px;
+        line-height: 17px;
+    }
+
+    .pinned-messages-button {
+        width: 32px;
+        height: 32px;
+
+        font-size: 23px;
+    }
 
     .emoji-picker {
         left: 10px;

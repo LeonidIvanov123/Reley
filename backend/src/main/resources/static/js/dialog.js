@@ -33,6 +33,17 @@ const editPreviewText =
 const cancelEditButton =
     document.getElementById('cancel-edit-button');
 
+const pinnedMessagesContainer =
+    document.getElementById('pinned-messages');
+
+const pinnedMessagesPreview =
+    document.getElementById('pinned-messages-preview');
+
+const pinnedMessagesButton =
+    document.getElementById('pinned-messages-button');
+
+let pinnedMessages = [];
+
 /*
  * =========================
  * Уведомление о новом сообщении
@@ -241,6 +252,153 @@ let messageSearchTimeout = null;
 
 let messageSearchController = null;
 
+/*
+ * =========================
+ * Загрузка закреплённых сообщений
+ * =========================
+ */
+
+async function loadPinnedMessages() {
+
+    if (!pinnedMessagesContainer) {
+        return;
+    }
+
+    try {
+
+        const response =
+            await fetch(
+                `/api/dialogs/${dialogId}/pinned-messages`
+            );
+
+        if (!response.ok) {
+
+            throw new Error(
+                'Не удалось загрузить закреплённые сообщения'
+            );
+        }
+
+        pinnedMessages =
+            await response.json();
+
+        if (
+            !Array.isArray(pinnedMessages) ||
+            pinnedMessages.length === 0
+        ) {
+
+            pinnedMessages = [];
+
+            pinnedMessagesContainer.hidden =
+                true;
+
+            return;
+        }
+
+        renderPinnedMessages();
+
+    } catch (error) {
+
+        console.error(
+            'Failed to load pinned messages:',
+            error
+        );
+
+        pinnedMessages = [];
+
+        pinnedMessagesContainer.hidden =
+            true;
+    }
+}
+
+function renderPinnedMessages() {
+
+    if (!pinnedMessagesContainer) {
+        return;
+    }
+
+    if (
+        !Array.isArray(pinnedMessages) ||
+        pinnedMessages.length === 0
+    ) {
+
+        pinnedMessagesContainer.hidden = true;
+
+        if (pinnedMessagesPreview) {
+            pinnedMessagesPreview.textContent = '';
+        }
+
+        return;
+    }
+
+    const pinnedMessage =
+        pinnedMessages[0];
+
+    const messageId =
+        pinnedMessage.messageId;
+
+    const messageElement =
+        messagesContainer.querySelector(
+            `[data-message-id="${messageId}"]`
+        );
+
+    let previewText =
+        'Закреплённое сообщение';
+
+    if (messageElement) {
+
+        /*
+         * Ищем текст сообщения.
+         * Не берём элементы управления,
+         * реакции, время и т.п.
+         */
+        const contentElement =
+            messageElement.querySelector(
+                '.message-content'
+            );
+
+        if (contentElement) {
+
+            previewText =
+                contentElement.textContent.trim();
+        }
+
+        /*
+         * Если это сообщение с вложением
+         * и текста нет — показываем понятный
+         * текст вместо пустой строки.
+         */
+        if (!previewText) {
+
+            previewText =
+                'Вложение';
+        }
+    }
+
+    if (pinnedMessagesPreview) {
+
+        pinnedMessagesPreview.textContent =
+            previewText;
+    }
+
+    pinnedMessagesContainer.hidden = false;
+}
+
+pinnedMessagesButton.addEventListener(
+    'click',
+    async () => {
+
+        if (!pinnedMessages.length) {
+            return;
+        }
+
+        const pinnedMessage =
+            pinnedMessages[0];
+
+        await scrollToMessage(
+            pinnedMessage.messageId
+        );
+    }
+);
 
 /*
  * =========================
@@ -2427,6 +2585,11 @@ const deleteMessageButton =
         'delete-message-button'
     );
 
+const pinMessageButton =
+    document.getElementById(
+        'pin-message-button'
+    );
+
 const pageSize =
     15;
 
@@ -4485,6 +4648,27 @@ function openContextMenu(
             'delete-message-button'
         );
 
+    const messageId =
+        messageElement.dataset.messageId;
+
+    const isPinned =
+        pinnedMessages.some(
+            pinnedMessage =>
+                String(pinnedMessage.messageId) ===
+                String(messageId)
+        );
+
+    if (pinMessageButton) {
+
+        pinMessageButton.style.display =
+            '';
+
+        pinMessageButton.textContent =
+            isPinned
+                ? 'Открепить'
+                : 'Закрепить';
+    }
+
     const isMine =
         messageElement.classList.contains(
             'mine'
@@ -5061,6 +5245,101 @@ if (deleteMessageButton) {
     );
 }
 
+/*
+ * =========================
+ * Закрепление сообщения
+ * =========================
+ */
+
+if (pinMessageButton) {
+
+    pinMessageButton.addEventListener(
+        'click',
+        async event => {
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (!selectedMessage) {
+                return;
+            }
+
+            const messageElement =
+                selectedMessage;
+
+            const messageId =
+                messageElement.dataset.messageId;
+
+            if (!messageId) {
+                return;
+            }
+
+            const isPinned =
+                pinnedMessages.some(
+                    pinnedMessage =>
+                        String(
+                            pinnedMessage.messageId
+                        ) ===
+                        String(messageId)
+                );
+
+            const method =
+                isPinned
+                    ? 'DELETE'
+                    : 'POST';
+
+            const url =
+                `/api/dialogs/${dialogId}/pinned-messages/${messageId}`;
+
+            closeContextMenu();
+
+            showSendError('');
+
+            try {
+
+                const response =
+                    await fetch(
+                        url,
+                        {
+                            method: method
+                        }
+                    );
+
+                if (!response.ok) {
+
+                    const responseText =
+                        await response.text();
+
+                    throw new Error(
+                        isPinned
+                            ? 'Не удалось открепить сообщение'
+                            : 'Не удалось закрепить сообщение'
+                    );
+                }
+
+                await loadPinnedMessages();
+
+            } catch (error) {
+
+                console.error(
+                    'PIN: request failed:',
+                    error
+                );
+
+                showSendError(
+                    error.message
+                );
+            }
+        }
+    );
+
+} else {
+
+    console.error(
+        'PIN BUTTON NOT FOUND'
+    );
+}
+
 
 /*
  * =========================
@@ -5073,6 +5352,8 @@ async function initializeDialog() {
     initializeEmojiPicker();
 
     await loadAvailableReactions();
+
+    await loadPinnedMessages();
 
     scrollToBottom();
 }
