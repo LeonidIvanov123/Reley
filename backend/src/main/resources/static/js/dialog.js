@@ -277,14 +277,12 @@ async function loadPinnedMessages() {
     }
 
     try {
-
         const response =
             await fetch(
                 `/api/dialogs/${dialogId}/pinned-messages`
             );
 
         if (!response.ok) {
-
             throw new Error(
                 'Не удалось загрузить закреплённые сообщения'
             );
@@ -297,11 +295,14 @@ async function loadPinnedMessages() {
             !Array.isArray(pinnedMessages) ||
             pinnedMessages.length === 0
         ) {
-
             pinnedMessages = [];
 
-            pinnedMessagesContainer.hidden =
-                true;
+            // Скрываем плашку, если закреплений нет
+            pinnedMessagesContainer.hidden = true;
+
+            if (pinnedMessagesPreview) {
+                pinnedMessagesPreview.textContent = '';
+            }
 
             return;
         }
@@ -309,7 +310,6 @@ async function loadPinnedMessages() {
         renderPinnedMessages();
 
     } catch (error) {
-
         console.error(
             'Failed to load pinned messages:',
             error
@@ -317,8 +317,12 @@ async function loadPinnedMessages() {
 
         pinnedMessages = [];
 
-        pinnedMessagesContainer.hidden =
-            true;
+        // При ошибке тоже не показываем пустую плашку
+        pinnedMessagesContainer.hidden = true;
+
+        if (pinnedMessagesPreview) {
+            pinnedMessagesPreview.textContent = '';
+        }
     }
 }
 
@@ -332,7 +336,6 @@ function renderPinnedMessages() {
         !Array.isArray(pinnedMessages) ||
         pinnedMessages.length === 0
     ) {
-
         pinnedMessagesContainer.hidden = true;
 
         if (pinnedMessagesPreview) {
@@ -357,41 +360,27 @@ function renderPinnedMessages() {
         'Закреплённое сообщение';
 
     if (messageElement) {
-
-        /*
-         * Ищем текст сообщения.
-         * Не берём элементы управления,
-         * реакции, время и т.п.
-         */
         const contentElement =
             messageElement.querySelector(
                 '.message-content'
             );
 
         if (contentElement) {
-
             previewText =
                 contentElement.textContent.trim();
         }
 
-        /*
-         * Если это сообщение с вложением
-         * и текста нет — показываем понятный
-         * текст вместо пустой строки.
-         */
         if (!previewText) {
-
-            previewText =
-                'Вложение';
+            previewText = 'Вложение';
         }
     }
 
     if (pinnedMessagesPreview) {
-
         pinnedMessagesPreview.textContent =
             previewText;
     }
 
+    // Показываем только если есть хотя бы одно закрепление
     pinnedMessagesContainer.hidden = false;
 }
 

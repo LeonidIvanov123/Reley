@@ -488,6 +488,9 @@ body {
    Закреплённые сообщения
    ========================= */
 
+.pinned-messages[hidden] {
+    display: none !important;
+}
 .pinned-messages {
     display: flex;
     align-items: center;
