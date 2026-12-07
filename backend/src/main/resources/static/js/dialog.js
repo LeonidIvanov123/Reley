@@ -345,58 +345,22 @@ function renderPinnedMessages() {
         return;
     }
 
-    const pinnedMessage =
-        pinnedMessages[0];
+    pinnedMessagesContainer.hidden = false;
 
-    const messageId =
-        pinnedMessage.messageId;
+    const pinnedMessage = pinnedMessages[0];
 
-    const messageElement =
-        messagesContainer.querySelector(
-            `[data-message-id="${messageId}"]`
-        );
-
-    let previewText =
-        'Закреплённое сообщение';
-
-    if (messageElement) {
-        const contentElement =
-            messageElement.querySelector(
-                '.message-content'
-            );
-
-        if (contentElement) {
-            previewText =
-                contentElement.textContent.trim();
-        }
-
-        if (!previewText) {
-            previewText = 'Вложение';
-        }
-    }
+    const content =
+        pinnedMessage.messageData?.content?.trim();
 
     if (pinnedMessagesPreview) {
         pinnedMessagesPreview.textContent =
-            previewText;
+            content || 'Вложение';
     }
-
-    // Показываем только если есть хотя бы одно закрепление
-    pinnedMessagesContainer.hidden = false;
 }
 
 function openPinnedMessagesModal() {
 
-    if (!pinnedMessagesModal) {
-        console.error(
-            'PINNED MODAL NOT FOUND'
-        );
-        return;
-    }
-
-    if (!pinnedMessagesList) {
-        console.error(
-            'PINNED MESSAGES LIST NOT FOUND'
-        );
+    if (!pinnedMessagesModal || !pinnedMessagesList) {
         return;
     }
 
@@ -407,90 +371,72 @@ function openPinnedMessagesModal() {
         pinnedMessages.length === 0
     ) {
 
-        const emptyElement =
-            document.createElement('div');
+        const emptyElement = document.createElement('div');
 
-        emptyElement.className =
-            'pinned-messages-empty';
+        emptyElement.className = 'pinned-messages-empty';
+        emptyElement.textContent = 'Нет закреплённых сообщений';
 
-        emptyElement.textContent =
-            'Нет закреплённых сообщений';
-
-        pinnedMessagesList.appendChild(
-            emptyElement
-        );
+        pinnedMessagesList.appendChild(emptyElement);
 
     } else {
 
-        pinnedMessages.forEach(
-            pinnedMessage => {
+        pinnedMessages.forEach(pinnedMessage => {
 
-                const item =
-                    document.createElement('button');
+            const messageData = pinnedMessage.messageData || {};
 
-                item.type = 'button';
+            const item = document.createElement('button');
 
-                item.className =
-                    'pinned-message-item';
+            item.type = 'button';
+            item.className = 'pinned-message-item';
 
-                const preview =
-                    getPinnedMessagePreview(
-                        pinnedMessage.messageId
-                    );
+            item.innerHTML = `
+                <div class="pinned-message-item-icon">
+                    📌
+                </div>
 
-                item.innerHTML = `
-                    <div class="pinned-message-item-icon">
-                        📌
+                <div class="pinned-message-item-content">
+
+                    <div class="pinned-message-item-title">
+                        Закреплённое сообщение
                     </div>
 
-                    <div class="pinned-message-item-content">
+                    <div class="pinned-message-item-preview"></div>
 
-                        <div class="pinned-message-item-title">
-                            Закреплённое сообщение
-                        </div>
+                    <div class="pinned-message-item-date"></div>
 
-                        <div class="pinned-message-item-preview"></div>
+                </div>
 
-                    </div>
+                <div class="pinned-message-item-arrow">
+                    ›
+                </div>
+            `;
 
-                    <div class="pinned-message-item-arrow">
-                        ›
-                    </div>
-                `;
+            const previewElement =
+                item.querySelector('.pinned-message-item-preview');
 
-                const previewElement =
-                    item.querySelector(
-                        '.pinned-message-item-preview'
-                    );
+            const dateElement =
+                item.querySelector('.pinned-message-item-date');
 
-                if (previewElement) {
-                    previewElement.textContent =
-                        preview;
-                }
+            previewElement.textContent =
+                messageData.content?.trim() || 'Вложение';
 
-                item.addEventListener(
-                    'click',
-                    async event => {
+            dateElement.textContent =
+                formatSearchMessageDate(messageData.createdAt);
 
-                        event.preventDefault();
-                        event.stopPropagation();
+            item.addEventListener('click', async event => {
 
-                        const messageId =
-                            pinnedMessage.messageId;
+                event.preventDefault();
+                event.stopPropagation();
 
-                        closePinnedMessagesModal();
+                const messageId = pinnedMessage.messageId;
 
-                        await scrollToMessage(
-                            messageId
-                        );
-                    }
-                );
+                closePinnedMessagesModal();
 
-                pinnedMessagesList.appendChild(
-                    item
-                );
-            }
-        );
+                await scrollToMessage(messageId);
+            });
+
+            pinnedMessagesList.appendChild(item);
+        });
     }
 
     pinnedMessagesModal.hidden = false;

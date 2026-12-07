@@ -1,16 +1,13 @@
 package com.reley.messenger.dialog.controller;
 
+import com.reley.messenger.dialog.dto.DialogPinnedMessageResponse;
 import com.reley.messenger.dialog.entity.DialogPinnedMessage;
 import com.reley.messenger.dialog.service.DialogPinnedMessageService;
+import com.reley.messenger.message.service.MessageReaderService;
 import com.reley.messenger.user.service.HydrateUserInfoApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -20,17 +17,21 @@ import reactor.core.publisher.Mono;
 public class DialogPinnedMessageController {
 
     private final DialogPinnedMessageService dialogPinnedMessageService;
+    private final MessageReaderService messageReaderService;
     private final HydrateUserInfoApi userInfoApi;
 
     @GetMapping
     @PreAuthorize("@dialogAccess.canAccess(#dialogId, authentication)")
-    public Flux<DialogPinnedMessage> getPinnedMessages(@PathVariable Long dialogId) {
-        return dialogPinnedMessageService.getPinnedMessages(dialogId);
+    public Flux<DialogPinnedMessageResponse> getPinnedMessages(
+            @PathVariable Long dialogId
+    ) {
+        return dialogPinnedMessageService.getPinnedMessages(dialogId)
+                .flatMap(this::toResponse);
     }
 
     @PostMapping("/{messageId}")
     @PreAuthorize("@dialogAccess.canAccess(#dialogId, authentication)")
-    public Mono<DialogPinnedMessage> pinMessage(
+    public Mono<DialogPinnedMessageResponse> pinMessage(
             @PathVariable Long dialogId,
             @PathVariable Long messageId
     ) {
@@ -41,7 +42,8 @@ public class DialogPinnedMessageController {
                                 messageId,
                                 userInfo.userId()
                         )
-                );
+                )
+                .flatMap(this::toResponse);
     }
 
     @DeleteMapping("/{messageId}")
@@ -54,5 +56,23 @@ public class DialogPinnedMessageController {
                 dialogId,
                 messageId
         );
+    }
+
+    private Mono<DialogPinnedMessageResponse> toResponse(DialogPinnedMessage pinnedMessage) {
+        DialogPinnedMessageResponse response =
+                DialogPinnedMessageResponse.fromEntity(pinnedMessage);
+
+        return messageReaderService.findByDialogIdAndMessageId(
+                        pinnedMessage.getDialogId(),
+                        pinnedMessage.getMessageId()
+                )
+                .map(message ->
+                        DialogPinnedMessageResponse.enrichMessage(
+                                response,
+                                message.getContent(),
+                                message.getCreatedAt()
+                        )
+                )
+                .switchIfEmpty(Mono.just(response));
     }
 }

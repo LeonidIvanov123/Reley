@@ -166,6 +166,12 @@ body {
         transform 0.2s ease;
 }
 
+.pinned-message-item-date {
+    margin-top: 5px;
+    font-size: 11px;
+    color: #888;
+}
+
 .new-message-notification[hidden] {
     display: none;
 }
