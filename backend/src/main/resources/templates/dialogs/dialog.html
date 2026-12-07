@@ -58,6 +58,43 @@
     <div class="chat">
 
         <!-- =========================
+             Закреплённые сообщения
+             ========================= -->
+
+        <div id="pinned-messages"
+             class="pinned-messages"
+             hidden>
+
+            <div class="pinned-messages-icon">
+                📌
+            </div>
+
+            <div class="pinned-messages-content">
+
+                <div class="pinned-messages-title">
+                    Закреплённое сообщение
+                </div>
+
+                <div id="pinned-messages-preview"
+                     class="pinned-messages-preview">
+                </div>
+
+            </div>
+
+            <button
+                    type="button"
+                    id="pinned-messages-button"
+                    class="pinned-messages-button"
+                    title="Открыть закреплённые сообщения">
+
+                ›
+
+            </button>
+
+        </div>
+
+
+        <!-- =========================
              Сообщения
              ========================= -->
 
@@ -101,11 +138,13 @@
 
         </div>
 
+
         <!-- =========================
              Индикатор набора текста
              ========================= -->
 
         <div id="typing-indicator" class="typing-indicator" hidden>
+
             <span id="typing-indicator-text"></span>
 
             <span class="typing-dots">
@@ -113,7 +152,9 @@
                 <span></span>
                 <span></span>
             </span>
+
         </div>
+
 
         <!-- =========================
              Ошибка отправки
@@ -327,6 +368,7 @@
 
 <div th:replace="~{dialogs/dialog-fragments/context-menu :: context-menu}">
 </div>
+
 
 <script th:inline="javascript">
     window.currentDialogId =
