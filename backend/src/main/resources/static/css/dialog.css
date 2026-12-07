@@ -2077,6 +2077,203 @@ body {
     }
 }
 
+/* =========================================================
+   PINNED MESSAGES MODAL
+   ========================================================= */
+
+.pinned-messages-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+}
+
+.pinned-messages-modal[hidden] {
+    display: none;
+}
+
+.pinned-messages-modal-backdrop {
+    position: absolute;
+    inset: 0;
+
+    background: rgba(20, 30, 45, .35);
+}
+
+.pinned-messages-modal-window {
+    position: relative;
+    z-index: 1;
+
+    width: min(520px, 100%);
+    max-height: min(650px, 80vh);
+
+    display: flex;
+    flex-direction: column;
+
+    background: #ffffff;
+
+    border-radius: 14px;
+
+    box-shadow:
+        0 16px 50px rgba(20, 35, 55, .25);
+
+    overflow: hidden;
+}
+
+.pinned-messages-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    min-height: 54px;
+    padding: 0 14px 0 18px;
+
+    border-bottom: 1px solid #e5e9f0;
+}
+
+.pinned-messages-modal-title {
+    color: #252b33;
+
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.pinned-messages-modal-close {
+    width: 34px;
+    height: 34px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    border: none;
+    border-radius: 8px;
+
+    background: transparent;
+
+    color: #687281;
+
+    font-size: 25px;
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition:
+        background .15s,
+        color .15s;
+}
+
+.pinned-messages-modal-close:hover {
+    background: #f1f4f8;
+    color: #252b33;
+}
+
+.pinned-messages-list {
+    overflow-y: auto;
+
+    padding: 6px;
+}
+
+.pinned-message-item {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    padding: 10px;
+
+    border: none;
+    border-radius: 9px;
+
+    background: transparent;
+
+    text-align: left;
+
+    cursor: pointer;
+
+    transition:
+        background .15s;
+}
+
+.pinned-message-item:hover {
+    background: #f3f7fc;
+}
+
+.pinned-message-item:active {
+    background: #e9f1fb;
+}
+
+.pinned-message-item-icon {
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 8px;
+
+    background: #eef5ff;
+
+    font-size: 16px;
+}
+
+.pinned-message-item-content {
+    min-width: 0;
+    flex: 1;
+}
+
+.pinned-message-item-title {
+    color: #3978d5;
+
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 15px;
+}
+
+.pinned-message-item-preview {
+    margin-top: 2px;
+
+    overflow: hidden;
+
+    color: #4d5663;
+
+    font-size: 13px;
+    line-height: 18px;
+
+    text-overflow: ellipsis;
+
+    white-space: nowrap;
+}
+
+.pinned-message-item-arrow {
+    flex-shrink: 0;
+
+    color: #3978d5;
+
+    font-size: 24px;
+    line-height: 1;
+}
+
+.pinned-messages-empty {
+    padding: 30px 20px;
+
+    color: #7a8491;
+
+    font-size: 13px;
+
+    text-align: center;
+}
 
 /* =========================
    Picker header
@@ -2439,5 +2636,29 @@ body {
 
     .edit-preview-text {
         font-size: 12px;
+    }
+
+    .pinned-messages-modal {
+            align-items: flex-end;
+            padding: 0;
+    }
+
+    .pinned-messages-modal-window {
+        width: 100%;
+        max-height: 80vh;
+
+        border-radius: 14px 14px 0 0;
+    }
+
+    .pinned-messages-modal-header {
+        min-height: 52px;
+    }
+
+    .pinned-messages-list {
+        padding: 5px;
+    }
+
+    .pinned-message-item {
+        padding: 10px 8px;
     }
 }

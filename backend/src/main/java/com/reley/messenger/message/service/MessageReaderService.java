@@ -37,4 +37,8 @@ public class MessageReaderService {
         return messageRepository.findLastMessageByDialogId(dialogId);
     }
 
+    public Mono<Message> findByDialogIdAndMessageId(Long dialogId, Long messageId) {
+        return messageRepository.findByIdAndDialogId(dialogId, messageId);
+    }
+
 }
