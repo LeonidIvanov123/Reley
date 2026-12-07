@@ -33,6 +33,29 @@ const editPreviewText =
 const cancelEditButton =
     document.getElementById('cancel-edit-button');
 
+const pinnedMessagesContainer =
+    document.getElementById('pinned-messages');
+
+const pinnedMessagesPreview =
+    document.getElementById('pinned-messages-preview');
+
+const pinnedMessagesButton =
+    document.getElementById('pinned-messages-button');
+
+let pinnedMessages = [];
+
+const pinnedMessagesModal =
+    document.getElementById('pinned-messages-modal');
+
+const pinnedMessagesModalBackdrop =
+    document.getElementById('pinned-messages-modal-backdrop');
+
+const pinnedMessagesModalClose =
+    document.getElementById('pinned-messages-modal-close');
+
+const pinnedMessagesList =
+    document.getElementById('pinned-messages-list');
+
 /*
  * =========================
  * Уведомление о новом сообщении
@@ -241,6 +264,266 @@ let messageSearchTimeout = null;
 
 let messageSearchController = null;
 
+/*
+ * =========================
+ * Загрузка закреплённых сообщений
+ * =========================
+ */
+
+async function loadPinnedMessages() {
+
+    if (!pinnedMessagesContainer) {
+        return;
+    }
+
+    try {
+        const response =
+            await fetch(
+                `/api/dialogs/${dialogId}/pinned-messages`
+            );
+
+        if (!response.ok) {
+            throw new Error(
+                'Не удалось загрузить закреплённые сообщения'
+            );
+        }
+
+        pinnedMessages =
+            await response.json();
+
+        if (
+            !Array.isArray(pinnedMessages) ||
+            pinnedMessages.length === 0
+        ) {
+            pinnedMessages = [];
+
+            // Скрываем плашку, если закреплений нет
+            pinnedMessagesContainer.hidden = true;
+
+            if (pinnedMessagesPreview) {
+                pinnedMessagesPreview.textContent = '';
+            }
+
+            return;
+        }
+
+        renderPinnedMessages();
+
+    } catch (error) {
+        console.error(
+            'Failed to load pinned messages:',
+            error
+        );
+
+        pinnedMessages = [];
+
+        // При ошибке тоже не показываем пустую плашку
+        pinnedMessagesContainer.hidden = true;
+
+        if (pinnedMessagesPreview) {
+            pinnedMessagesPreview.textContent = '';
+        }
+    }
+}
+
+function renderPinnedMessages() {
+
+    if (!pinnedMessagesContainer) {
+        return;
+    }
+
+    if (
+        !Array.isArray(pinnedMessages) ||
+        pinnedMessages.length === 0
+    ) {
+        pinnedMessagesContainer.hidden = true;
+
+        if (pinnedMessagesPreview) {
+            pinnedMessagesPreview.textContent = '';
+        }
+
+        return;
+    }
+
+    pinnedMessagesContainer.hidden = false;
+
+    const pinnedMessage = pinnedMessages[0];
+
+    const content =
+        pinnedMessage.messageData?.content?.trim();
+
+    if (pinnedMessagesPreview) {
+        pinnedMessagesPreview.textContent =
+            content || 'Вложение';
+    }
+}
+
+function openPinnedMessagesModal() {
+
+    if (!pinnedMessagesModal || !pinnedMessagesList) {
+        return;
+    }
+
+    pinnedMessagesList.innerHTML = '';
+
+    if (
+        !Array.isArray(pinnedMessages) ||
+        pinnedMessages.length === 0
+    ) {
+
+        const emptyElement = document.createElement('div');
+
+        emptyElement.className = 'pinned-messages-empty';
+        emptyElement.textContent = 'Нет закреплённых сообщений';
+
+        pinnedMessagesList.appendChild(emptyElement);
+
+    } else {
+
+        pinnedMessages.forEach(pinnedMessage => {
+
+            const messageData = pinnedMessage.messageData || {};
+
+            const item = document.createElement('button');
+
+            item.type = 'button';
+            item.className = 'pinned-message-item';
+
+            item.innerHTML = `
+                <div class="pinned-message-item-icon">
+                    📌
+                </div>
+
+                <div class="pinned-message-item-content">
+
+                    <div class="pinned-message-item-title">
+                        Закреплённое сообщение
+                    </div>
+
+                    <div class="pinned-message-item-preview"></div>
+
+                    <div class="pinned-message-item-date"></div>
+
+                </div>
+
+                <div class="pinned-message-item-arrow">
+                    ›
+                </div>
+            `;
+
+            const previewElement =
+                item.querySelector('.pinned-message-item-preview');
+
+            const dateElement =
+                item.querySelector('.pinned-message-item-date');
+
+            previewElement.textContent =
+                messageData.content?.trim() || 'Вложение';
+
+            dateElement.textContent =
+                formatSearchMessageDate(messageData.createdAt);
+
+            item.addEventListener('click', async event => {
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                const messageId = pinnedMessage.messageId;
+
+                closePinnedMessagesModal();
+
+                await scrollToMessage(messageId);
+            });
+
+            pinnedMessagesList.appendChild(item);
+        });
+    }
+
+    pinnedMessagesModal.hidden = false;
+}
+
+function getPinnedMessagePreview(messageId) {
+
+    const messageElement =
+        messagesContainer.querySelector(
+            `[data-message-id="${messageId}"]`
+        );
+
+    if (!messageElement) {
+        return 'Закреплённое сообщение';
+    }
+
+    const contentElement =
+        messageElement.querySelector(
+            '.message-content'
+        );
+
+    if (!contentElement) {
+        return 'Вложение';
+    }
+
+    const text =
+        contentElement.textContent.trim();
+
+    return text || 'Вложение';
+}
+
+function closePinnedMessagesModal() {
+
+    if (!pinnedMessagesModal) {
+        return;
+    }
+
+    pinnedMessagesModal.hidden = true;
+}
+
+if (pinnedMessagesModalClose) {
+    pinnedMessagesModalClose.addEventListener(
+        'click',
+        closePinnedMessagesModal
+    );
+}
+
+if (pinnedMessagesModalBackdrop) {
+    pinnedMessagesModalBackdrop.addEventListener(
+        'click',
+        closePinnedMessagesModal
+    );
+}
+
+document.addEventListener(
+    'keydown',
+    event => {
+
+        if (
+            event.key === 'Escape' &&
+            pinnedMessagesModal &&
+            !pinnedMessagesModal.hidden
+        ) {
+            closePinnedMessagesModal();
+        }
+    }
+);
+
+if (pinnedMessagesButton) {
+
+    pinnedMessagesButton.addEventListener(
+        'click',
+        event => {
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            openPinnedMessagesModal();
+        }
+    );
+
+} else {
+
+    console.error(
+        'PINNED MESSAGES BUTTON NOT FOUND'
+    );
+}
 
 /*
  * =========================
@@ -2427,6 +2710,11 @@ const deleteMessageButton =
         'delete-message-button'
     );
 
+const pinMessageButton =
+    document.getElementById(
+        'pin-message-button'
+    );
+
 const pageSize =
     15;
 
@@ -2959,13 +3247,13 @@ async function scrollToMessage(
         return;
     }
 
-    const messageElement =
+    let messageElement =
         messagesContainer.querySelector(
             `[data-message-id="${messageId}"]`
         );
 
     /*
-     * Сообщение уже загружено.
+     * Сообщение уже есть в DOM.
      */
     if (messageElement) {
 
@@ -2977,11 +3265,34 @@ async function scrollToMessage(
     }
 
     /*
-     * Сообщения нет в текущем окне.
-     * Загружаем его вместе с контекстом.
+     * Сообщения нет.
+     * Загружаем контекст.
      */
     await loadMessageContext(
         messageId
+    );
+
+    /*
+     * После загрузки контекста
+     * снова ищем сообщение.
+     */
+    messageElement =
+        messagesContainer.querySelector(
+            `[data-message-id="${messageId}"]`
+        );
+
+    if (!messageElement) {
+
+        console.error(
+            'Pinned/referenced message not found after loading context:',
+            messageId
+        );
+
+        return;
+    }
+
+    highlightMessage(
+        messageElement
     );
 }
 
@@ -4485,6 +4796,27 @@ function openContextMenu(
             'delete-message-button'
         );
 
+    const messageId =
+        messageElement.dataset.messageId;
+
+    const isPinned =
+        pinnedMessages.some(
+            pinnedMessage =>
+                String(pinnedMessage.messageId) ===
+                String(messageId)
+        );
+
+    if (pinMessageButton) {
+
+        pinMessageButton.style.display =
+            '';
+
+        pinMessageButton.textContent =
+            isPinned
+                ? 'Открепить'
+                : 'Закрепить';
+    }
+
     const isMine =
         messageElement.classList.contains(
             'mine'
@@ -5061,6 +5393,101 @@ if (deleteMessageButton) {
     );
 }
 
+/*
+ * =========================
+ * Закрепление сообщения
+ * =========================
+ */
+
+if (pinMessageButton) {
+
+    pinMessageButton.addEventListener(
+        'click',
+        async event => {
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (!selectedMessage) {
+                return;
+            }
+
+            const messageElement =
+                selectedMessage;
+
+            const messageId =
+                messageElement.dataset.messageId;
+
+            if (!messageId) {
+                return;
+            }
+
+            const isPinned =
+                pinnedMessages.some(
+                    pinnedMessage =>
+                        String(
+                            pinnedMessage.messageId
+                        ) ===
+                        String(messageId)
+                );
+
+            const method =
+                isPinned
+                    ? 'DELETE'
+                    : 'POST';
+
+            const url =
+                `/api/dialogs/${dialogId}/pinned-messages/${messageId}`;
+
+            closeContextMenu();
+
+            showSendError('');
+
+            try {
+
+                const response =
+                    await fetch(
+                        url,
+                        {
+                            method: method
+                        }
+                    );
+
+                if (!response.ok) {
+
+                    const responseText =
+                        await response.text();
+
+                    throw new Error(
+                        isPinned
+                            ? 'Не удалось открепить сообщение'
+                            : 'Не удалось закрепить сообщение'
+                    );
+                }
+
+                await loadPinnedMessages();
+
+            } catch (error) {
+
+                console.error(
+                    'PIN: request failed:',
+                    error
+                );
+
+                showSendError(
+                    error.message
+                );
+            }
+        }
+    );
+
+} else {
+
+    console.error(
+        'PIN BUTTON NOT FOUND'
+    );
+}
+
 
 /*
  * =========================
@@ -5073,6 +5500,8 @@ async function initializeDialog() {
     initializeEmojiPicker();
 
     await loadAvailableReactions();
+
+    await loadPinnedMessages();
 
     scrollToBottom();
 }
