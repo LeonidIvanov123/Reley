@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+            http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="023-add-session-device-info" author="reley">
+
+        <addColumn tableName="user_sessions">
+            <column name="user_agent" type="VARCHAR(1000)"/>
+            <column name="ip_address" type="VARCHAR(45)"/>
+        </addColumn>
+
+    </changeSet>
+
+</databaseChangeLog>

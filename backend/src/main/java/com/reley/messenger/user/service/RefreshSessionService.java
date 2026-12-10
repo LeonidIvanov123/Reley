@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public interface RefreshSessionService {
 
-    Mono<CreatedSession> createSession(Long userId);
+    Mono<CreatedSession> createSession(Long userId, String userAgent, String ipAddress);
 
     Mono<RotatedRefreshToken> rotate(String refreshToken);
 

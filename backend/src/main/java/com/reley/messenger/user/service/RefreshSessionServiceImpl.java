@@ -31,14 +31,17 @@ public class RefreshSessionServiceImpl implements RefreshSessionService {
     private final TransactionalOperator transactionalOperator;
 
     @Override
-    public Mono<CreatedSession> createSession(Long userId) {
+    public Mono<CreatedSession> createSession(Long userId, String userAgent, String ipAddress) {
         OffsetDateTime now = OffsetDateTime.now();
 
         UserSession session = UserSession.builder()
                 .id(UUID.randomUUID())
                 .userId(userId)
                 .createdAt(now)
+                .lastUsedAt(now)
                 .absoluteExpiresAt(now.plus(properties.getAbsoluteSessionTtl()))
+                .userAgent(userAgent)
+                .ipAddress(ipAddress)
                 .build();
 
         GeneratedRefreshToken generatedToken = refreshTokenService.generate();

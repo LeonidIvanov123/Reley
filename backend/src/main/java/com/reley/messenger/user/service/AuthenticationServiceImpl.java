@@ -21,7 +21,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final RefreshSessionService refreshSessionService;
 
     @Override
-    public Mono<AuthenticationResponse> authenticate(String email, String password) {
+    public Mono<AuthenticationResponse> authenticate(String email, String password, String userAgent, String ipAddress) {
 
         return userRepository.findByEmail(email)
                 .flatMap(user ->
@@ -37,7 +37,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                                         );
                                     }
 
-                                    return refreshSessionService.createSession(user.getId())
+                                    return refreshSessionService.createSession(user.getId(), userAgent, ipAddress)
                                             .flatMap(session -> {
                                                 String token = tokenService.generateAccessToken(user);
 

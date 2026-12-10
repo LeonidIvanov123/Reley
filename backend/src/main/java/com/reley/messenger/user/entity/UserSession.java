@@ -35,4 +35,10 @@ public class UserSession {
 
     @Column("revoked_at")
     private OffsetDateTime revokedAt;
+
+    @Column("user_agent")
+    private String userAgent;
+
+    @Column("ip_address")
+    private String ipAddress;
 }

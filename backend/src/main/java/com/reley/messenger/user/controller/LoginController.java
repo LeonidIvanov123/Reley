@@ -42,12 +42,22 @@ public class LoginController {
     }
 
     @PostMapping("/login")
-    public Mono<String> login(
-            @ModelAttribute LoginRequest loginRequest,
-            ServerWebExchange exchange) {
+    public Mono<String> login(@ModelAttribute LoginRequest loginRequest, ServerWebExchange exchange) {
+
+        String userAgent = exchange.getRequest()
+                .getHeaders()
+                .getFirst("User-Agent");
+
+        String ipAddress = exchange.getRequest()
+                .getRemoteAddress() != null
+                ? exchange.getRequest()
+                .getRemoteAddress()
+                .getAddress()
+                .getHostAddress()
+                : null;
 
         return authenticationService
-                .authenticate(loginRequest.email(), loginRequest.password())
+                .authenticate(loginRequest.email(), loginRequest.password(), userAgent, ipAddress)
                 .doOnNext(authentication -> {
                     exchange.getResponse().addCookie(
                             SecurityUtils.createAccessTokenCookie(authentication.accessToken())
