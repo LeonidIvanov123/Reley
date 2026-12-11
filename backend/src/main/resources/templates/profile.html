@@ -365,6 +365,23 @@
 
         <div th:if="${!ownProfile}">
 
+            <!-- Дата регистрации -->
+
+            <div class="field">
+
+                <div class="field-label">
+                    Дата регистрации
+                </div>
+
+                <div class="field-value"
+                     th:text="${user.createdAt != null
+                               ? #temporals.format(user.createdAt, 'dd.MM.yyyy')
+                               : 'Неизвестна'}">
+                    10.12.2026
+                </div>
+
+            </div>
+
             <div class="actions">
 
                 <a th:href="@{/dialogs/with/{userId}(userId=${user.id})}"
@@ -407,6 +424,23 @@
                 <div class="field-value"
                      th:text="${user.email}">
                     user@example.com
+                </div>
+
+            </div>
+
+            <!-- Дата регистрации -->
+
+            <div class="field">
+
+                <div class="field-label">
+                    Дата регистрации
+                </div>
+
+                <div class="field-value"
+                     th:text="${user.createdAt != null
+                               ? #temporals.format(user.createdAt, 'dd.MM.yyyy')
+                               : 'Неизвестна'}">
+                    10.12.2026
                 </div>
 
             </div>
