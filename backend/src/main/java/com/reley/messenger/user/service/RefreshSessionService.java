@@ -16,4 +16,6 @@ public interface RefreshSessionService {
 
     Mono<Void> revokeByRefreshToken(String refreshToken);
 
+    Mono<Void> revokeAllSessions(Long userId);
+
 }

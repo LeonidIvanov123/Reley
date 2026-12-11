@@ -49,6 +49,15 @@ public interface UserSessionRepository extends ReactiveCrudRepository<UserSessio
         """)
     Mono<Integer> revokeSession(UUID sessionId, OffsetDateTime revokedAt);
 
+    @Modifying
+    @Query("""
+        UPDATE user_sessions
+        SET revoked_at = :revokedAt
+        WHERE user_id = :userId
+          AND revoked_at IS NULL
+    """)
+    Mono<Integer> revokeAllByUserId(Long userId, OffsetDateTime revokedAt);
+
     @Query("SELECT * FROM user_sessions WHERE id = :sessionId")
     Mono<UserSession> findSession(UUID sessionId);
 

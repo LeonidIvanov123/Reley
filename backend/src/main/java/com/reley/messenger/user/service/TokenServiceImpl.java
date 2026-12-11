@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -26,13 +27,14 @@ public class TokenServiceImpl implements TokenService {
     private Duration accessTokenTtl;
 
     @Override
-    public String generateAccessToken(User user) {
+    public String generateAccessToken(User user,  UUID sessionId) {
         Instant now = Instant.now();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(issuer)
                 .subject(user.getId().toString())
                 .claim("email", user.getEmail())
+                .claim("sessionId", sessionId.toString())
                 .issuedAt(now)
                 .expiresAt(now.plus(accessTokenTtl))
                 .build();

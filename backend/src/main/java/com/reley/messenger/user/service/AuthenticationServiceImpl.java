@@ -39,7 +39,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
                                     return refreshSessionService.createSession(user.getId(), userAgent, ipAddress)
                                             .flatMap(session -> {
-                                                String token = tokenService.generateAccessToken(user);
+                                                String token = tokenService.generateAccessToken(user, session.sessionId());
 
                                                 return Mono.just(
                                                         new AuthenticationResponse(
@@ -66,7 +66,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                                 .map(user -> new AuthenticationResponse(
                                         user.getId(),
                                         user.getEmail(),
-                                        tokenService.generateAccessToken(user),
+                                        tokenService.generateAccessToken(user, rotatedToken.sessionId()),
                                         rotatedToken.refreshToken()
                                 ))
                 );

@@ -51,4 +51,20 @@ public class AdminSessionController {
                 .then();
     }
 
+    @DeleteMapping("/user/{userId}")
+    public Mono<Void> revokeAllUserSessions(@PathVariable Long userId) {
+
+        return releyProperties.currentUserIsSuperAdmin()
+                .flatMapMany(isSuperAdmin -> {
+                    if (isSuperAdmin) {
+                        return adminSessionService.revokeAllSessionByUser(userId);
+                    }
+
+                    return Mono.error(
+                            new ResponseStatusException(HttpStatus.FORBIDDEN)
+                    );
+                })
+                .then();
+    }
+
 }

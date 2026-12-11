@@ -138,6 +138,73 @@
             width: 100%;
         }
 
+        .user-group {
+            border-bottom: 1px solid #e1e6ef;
+        }
+
+        .user-group:last-child {
+            border-bottom: none;
+        }
+
+        .user-group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            gap: 20px;
+
+            padding: 16px 20px;
+
+            background: #fafbfc;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+        .user-info {
+            min-width: 0;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 15px;
+
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .user-email {
+            margin-top: 4px;
+
+            color: #737b87;
+            font-size: 13px;
+
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .revoke-all-button {
+            flex-shrink: 0;
+
+            border: 1px solid #e0e4ea;
+            border-radius: 8px;
+
+            background: white;
+            color: #d64545;
+
+            padding: 8px 12px;
+
+            font-size: 13px;
+            font-weight: 600;
+
+            cursor: pointer;
+        }
+
+        .revoke-all-button:hover {
+            background: #fff3f3;
+            border-color: #efb4b4;
+        }
+
         .session {
             display: grid;
 
@@ -162,24 +229,12 @@
             min-width: 0;
         }
 
-        .user-name {
-            font-weight: 600;
-            font-size: 15px;
-
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+        .session-user .user-name {
+            font-weight: 500;
         }
 
-        .user-email {
-            margin-top: 4px;
-
-            color: #737b87;
-            font-size: 13px;
-
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+        .session-user .user-email {
+            display: none;
         }
 
         .session-device {
@@ -265,9 +320,24 @@
                 align-items: flex-start;
             }
 
+            .user-group-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .revoke-all-button {
+                width: 100%;
+            }
+
             .session {
                 grid-template-columns: 1fr;
                 gap: 12px;
+
+                padding: 16px 20px;
+            }
+
+            .session-user .user-name {
+                font-size: 14px;
             }
 
             .session-action {
@@ -465,84 +535,164 @@
         }
 
 
+        /*
+         * Группируем сессии по пользователю.
+         *
+         * userId является ключом группы.
+         */
+        const users = new Map();
+
+
         sessions.forEach(session => {
 
-            const device =
-                    getDeviceName(session.userAgent);
+            const userId = session.userId;
 
-            const browser =
-                    getBrowserName(session.userAgent);
+            if (!users.has(userId)) {
+
+                users.set(userId, {
+                    userId: userId,
+                    userName: session.userName,
+                    userEmail: session.userEmail,
+                    sessions: []
+                });
+
+            }
+
+            users.get(userId).sessions.push(session);
+
+        });
 
 
-            const sessionElement =
+        users.forEach(user => {
+
+            const userGroup =
                     document.createElement('div');
 
-            sessionElement.className = 'session';
+            userGroup.className = 'user-group';
 
 
-            sessionElement.innerHTML = `
+            const userHeader =
+                    document.createElement('div');
 
-                <div class="session-user">
+            userHeader.className = 'user-group-header';
+
+
+            userHeader.innerHTML = `
+
+                <div class="user-info">
 
                     <div class="user-name">
                         ${escapeHtml(
-                            session.userName || 'Без имени'
+                            user.userName || 'Без имени'
                         )}
                     </div>
 
                     <div class="user-email">
                         ${escapeHtml(
-                            session.userEmail || ''
+                            user.userEmail || ''
                         )}
                     </div>
 
                 </div>
 
 
-                <div class="session-device">
+                <button
+                    type="button"
+                    class="revoke-all-button"
+                    data-user-id="${escapeHtml(user.userId)}">
 
-                    <div class="device">
-                        ${escapeHtml(
-                            browser
-                                ? browser + ' · ' + device
-                                : device
-                        )}
-                    </div>
+                    Завершить все сессии пользователя
 
-                    <div class="ip">
-                        IP: ${escapeHtml(
-                            session.ipAddress || '—'
-                        )}
-                    </div>
-
-                </div>
-
-
-                <div class="session-time">
-
-                    <div class="time-label">
-                        Последняя активность
-                    </div>
-
-                    <div>
-                        ${formatDate(session.lastUsedAt)}
-                    </div>
-
-                </div>
-
-
-                <div class="session-action">
-                    <button
-                        class="revoke-button"
-                        data-session-id="${session.sessionId}">
-                        Завершить
-                    </button>
-                </div>
+                </button>
 
             `;
 
 
-            sessionsList.appendChild(sessionElement);
+            userGroup.appendChild(userHeader);
+
+
+            user.sessions.forEach(session => {
+
+                const device =
+                        getDeviceName(session.userAgent);
+
+                const browser =
+                        getBrowserName(session.userAgent);
+
+
+                const sessionElement =
+                        document.createElement('div');
+
+                sessionElement.className = 'session';
+
+
+                sessionElement.innerHTML = `
+
+                    <div class="session-user">
+
+                        <div class="user-name">
+                            ${escapeHtml(
+                                browser
+                                    ? browser + ' · ' + device
+                                    : device
+                            )}
+                        </div>
+
+                    </div>
+
+
+                    <div class="session-device">
+
+                        <div class="device">
+                            ${escapeHtml(
+                                session.userAgent || 'Неизвестный браузер'
+                            )}
+                        </div>
+
+                        <div class="ip">
+                            IP: ${escapeHtml(
+                                session.ipAddress || '—'
+                            )}
+                        </div>
+
+                    </div>
+
+
+                    <div class="session-time">
+
+                        <div class="time-label">
+                            Последняя активность
+                        </div>
+
+                        <div>
+                            ${formatDate(session.lastUsedAt)}
+                        </div>
+
+                    </div>
+
+
+                    <div class="session-action">
+
+                        <button
+                            type="button"
+                            class="revoke-button"
+                            data-session-id="${escapeHtml(session.sessionId)}">
+
+                            Завершить
+
+                        </button>
+
+                    </div>
+
+                `;
+
+
+                userGroup.appendChild(sessionElement);
+
+            });
+
+
+            sessionsList.appendChild(userGroup);
 
         });
 
@@ -581,28 +731,102 @@
 
     }
 
+
     async function revokeSession(sessionId) {
+
         if (!confirm('Завершить эту сессию?')) {
             return;
         }
 
+
         try {
-            const response = await fetch(`/api/admin/sessions/${sessionId}`, {
-                method: 'DELETE',
-                credentials: 'same-origin'
-            });
+
+            const response =
+                    await fetch(
+                        `/api/admin/sessions/${sessionId}`,
+                        {
+                            method: 'DELETE',
+                            credentials: 'same-origin'
+                        }
+                    );
+
 
             if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+
+                throw new Error(
+                    `HTTP ${response.status}`
+                );
+
             }
+
 
             await loadSessions();
 
         } catch (error) {
-            console.error('Ошибка завершения сессии:', error);
-            alert('Не удалось завершить сессию');
+
+            console.error(
+                    'Ошибка завершения сессии:',
+                    error
+            );
+
+            alert(
+                    'Не удалось завершить сессию'
+            );
+
         }
+
     }
+
+
+    async function revokeAllUserSessions(userId) {
+
+        if (
+            !confirm(
+                'Завершить все активные сессии этого пользователя?'
+            )
+        ) {
+            return;
+        }
+
+
+        try {
+
+            const response =
+                    await fetch(
+                        `/api/admin/sessions/user/${userId}`,
+                        {
+                            method: 'DELETE',
+                            credentials: 'same-origin'
+                        }
+                    );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    `HTTP ${response.status}`
+                );
+
+            }
+
+
+            await loadSessions();
+
+        } catch (error) {
+
+            console.error(
+                    'Ошибка завершения всех сессий пользователя:',
+                    error
+            );
+
+            alert(
+                    'Не удалось завершить все сессии пользователя'
+            );
+
+        }
+
+    }
+
 
     async function loadSessions() {
 
@@ -615,9 +839,12 @@
         try {
 
             const response =
-                    await fetch('/api/admin/sessions', {
-                        credentials: 'same-origin'
-                    });
+                    await fetch(
+                        '/api/admin/sessions',
+                        {
+                            credentials: 'same-origin'
+                        }
+                    );
 
 
             if (!response.ok) {
@@ -631,6 +858,7 @@
 
             const sessions =
                     await response.json();
+
 
             renderSessions(sessions);
 
@@ -664,16 +892,36 @@
             'click',
             event => {
 
-                const button =
+                const revokeButton =
                         event.target.closest(
-                                '.revoke-button'
+                            '.revoke-button'
                         );
 
-                if (!button) {
+
+                if (revokeButton) {
+
+                    revokeSession(
+                        revokeButton.dataset.sessionId
+                    );
+
                     return;
                 }
 
-                revokeSession(button.dataset.sessionId);
+
+                const revokeAllButton =
+                        event.target.closest(
+                            '.revoke-all-button'
+                        );
+
+
+                if (revokeAllButton) {
+
+                    revokeAllUserSessions(
+                        revokeAllButton.dataset.userId
+                    );
+
+                }
+
             }
     );
 
