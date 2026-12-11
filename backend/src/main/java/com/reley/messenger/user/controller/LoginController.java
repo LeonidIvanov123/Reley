@@ -1,6 +1,7 @@
 package com.reley.messenger.user.controller;
 
 import com.reley.messenger.configuration.AppVersion;
+import com.reley.messenger.configuration.ReleyProperties;
 import com.reley.messenger.configuration.SecurityUtils;
 import com.reley.messenger.user.dto.LoginRequest;
 import com.reley.messenger.user.service.AuthenticationService;
@@ -14,6 +15,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
@@ -32,7 +34,7 @@ public class LoginController {
     private final AuthenticationService authenticationService;
     private final RefreshSessionService refreshSessionService;
     private final AppVersion appVersion;
-
+    private final ReleyProperties releyProperties;
 
     @GetMapping("/login")
     public Mono<String> login(Model model) {
@@ -119,4 +121,16 @@ public class LoginController {
                             .setLocation(URI.create("/login"));
                 }));
     }
+
+    @GetMapping("/admin/sessions")
+    public Mono<String> adminSessions() {
+        return releyProperties.currentUserIsSuperAdmin()
+                .flatMap(isSuperAdmin -> {
+                    if (isSuperAdmin) {
+                        return Mono.just("admin/sessions");
+                    }
+                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
+                });
+    }
+
 }

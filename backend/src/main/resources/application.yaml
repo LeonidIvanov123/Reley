@@ -58,6 +58,7 @@ telegram:
   data-directory: ${TELEGRAM_DATA_DIRECTORY:./data/telegram}
 
 reley:
+  super-admin-email: ${SUPER_ADMIN_EMAIL}
   file-storage:
     type: local
     path: ${FILE_STORAGE_PATH:./data/files}
