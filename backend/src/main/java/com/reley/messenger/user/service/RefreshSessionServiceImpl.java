@@ -163,6 +163,16 @@ public class RefreshSessionServiceImpl implements RefreshSessionService {
     }
 
     @Override
+    public Mono<Void> revokeAllSessions(Long userId) {
+        OffsetDateTime now = OffsetDateTime.now();
+
+        return sessionRepository.revokeAllByUserId(userId, now)
+                .then(refreshTokenRepository.revokeAllByUserId(userId, now))
+                .as(transactionalOperator::transactional)
+                .then();
+    }
+
+    @Override
     public Mono<Void> revokeByRefreshToken(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) {
             return Mono.empty();

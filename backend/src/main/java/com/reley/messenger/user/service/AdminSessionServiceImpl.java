@@ -26,4 +26,8 @@ public class AdminSessionServiceImpl implements AdminSessionService {
         return refreshSessionService.revokeSession(sessionId);
     }
 
+    public Mono<Void> revokeAllSessionByUser(Long userId) {
+        return refreshSessionService.revokeAllSessions(userId);
+    }
+
 }

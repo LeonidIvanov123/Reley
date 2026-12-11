@@ -29,6 +29,19 @@ public interface RefreshTokenRepository extends ReactiveCrudRepository<RefreshTo
         """)
     Mono<Integer> revokeAllBySessionId(UUID sessionId, OffsetDateTime revokedAt);
 
+    @Modifying
+    @Query("""
+        UPDATE refresh_tokens
+        SET revoked_at = :revokedAt
+        WHERE session_id IN (
+            SELECT id
+            FROM user_sessions
+            WHERE user_id = :userId
+        )
+          AND revoked_at IS NULL
+    """)
+    Mono<Integer> revokeAllByUserId(Long userId, OffsetDateTime revokedAt);
+
     @Query("""
     SELECT * FROM refresh_tokens
     WHERE token_hash = :tokenHash FOR UPDATE
