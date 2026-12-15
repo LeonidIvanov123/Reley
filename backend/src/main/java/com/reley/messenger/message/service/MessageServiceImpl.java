@@ -616,11 +616,8 @@ public class MessageServiceImpl implements MessageService {
                 .defaultIfEmpty(response);
     }
 
-    private Flux<MessageResponse> enrichMessages(
-            Long dialogId,
-            Long userId,
-            List<Message> messages
-    ) {
+    private Flux<MessageResponse> enrichMessages(Long dialogId, Long userId, List<Message> messages) {
+
         if (messages.isEmpty()) {
             return Flux.empty();
         }
@@ -635,10 +632,7 @@ public class MessageServiceImpl implements MessageService {
 
                     Long otherUserId;
 
-                    if (Objects.equals(
-                            dialog.getOwnerId(),
-                            userId
-                    )) {
+                    if (Objects.equals(dialog.getOwnerId(), userId)) {
                         otherUserId = dialog.getParticipantId();
                     } else {
                         otherUserId = dialog.getOwnerId();
@@ -646,23 +640,19 @@ public class MessageServiceImpl implements MessageService {
 
                     return Mono.zip(
                             dialogService
-                                    .getLastReadMessageId(
-                                            dialogId,
-                                            otherUserId
-                                    )
+                                    .getLastReadMessageId(dialogId, otherUserId)
                                     .defaultIfEmpty(0L),
 
                             messageReactionService
-                                    .getReactions(
-                                            messageIds,
-                                            userId
-                                    ),
+                                    .getReactions(messageIds, userId),
 
                             getSenderInfoMap(dialogId),
 
                             getAttachmentsByMessageId(messageIds),
 
-                            getReplyMessages(messages)
+                            getReplyMessages(messages),
+
+                            getForwardedMessages(messages)
 
                     ).flatMapMany(tuple -> {
 
@@ -680,9 +670,12 @@ public class MessageServiceImpl implements MessageService {
                         Map<Long, Message>
                                 replyMessagesById = tuple.getT5();
 
+                        Map<Long, Message>
+                                forwardedMessagesById = tuple.getT6();
+
                         return Flux
                                 .fromIterable(messages)
-                                .map(message -> {
+                                .flatMap(message -> {
 
                                     boolean readByOther =
                                             Objects.equals(
@@ -728,44 +721,135 @@ public class MessageServiceImpl implements MessageService {
                                                     attachments
                                             );
 
-                                    if (message.getReplyToMessageId() == null) {
-                                        return response;
-                                    }
+                                    /*
+                                     * Reply
+                                     */
+                                    Mono<MessageResponse> responseMono =
+                                            Mono.just(response);
 
-                                    Message replyMessage =
-                                            replyMessagesById.get(
-                                                    message.getReplyToMessageId()
-                                            );
+                                    if (message.getReplyToMessageId() != null) {
 
-                                    if (replyMessage == null) {
-                                        return response;
-                                    }
+                                        Message replyMessage =
+                                                replyMessagesById.get(
+                                                        message.getReplyToMessageId()
+                                                );
 
-                                    MessageResponse.SenderInfo replySender =
-                                            senderInfoByUserId.get(
-                                                    replyMessage.getSenderId()
-                                            );
+                                        if (replyMessage != null) {
 
-                                    String replyContent =
-                                            replyMessage.getDeletedAt() != null
-                                                    ? null
-                                                    : replyMessage.getContent();
+                                            MessageResponse.SenderInfo replySender =
+                                                    senderInfoByUserId.get(
+                                                            replyMessage.getSenderId()
+                                                    );
 
-                                    MessageResponse.ReplyMessageResponse replyTo =
-                                            new MessageResponse.ReplyMessageResponse(
-                                                    replyMessage.getId(),
-                                                    replyMessage.getSenderId(),
-                                                    replySender != null
-                                                            ? replySender.name()
-                                                            : null,
-                                                    replyContent,
-                                                    replyMessage.getCreatedAt(),
+                                            String replyContent =
                                                     replyMessage.getDeletedAt() != null
-                                            );
+                                                            ? null
+                                                            : replyMessage.getContent();
 
-                                    return response.withReplyTo(replyTo);
+                                            MessageResponse.ReplyMessageResponse replyTo =
+                                                    new MessageResponse.ReplyMessageResponse(
+                                                            replyMessage.getId(),
+                                                            replyMessage.getSenderId(),
+                                                            replySender != null
+                                                                    ? replySender.name()
+                                                                    : null,
+                                                            replyContent,
+                                                            replyMessage.getCreatedAt(),
+                                                            replyMessage.getDeletedAt() != null
+                                                    );
+
+                                            responseMono =
+                                                    responseMono.map(
+                                                            r -> r.withReplyTo(replyTo)
+                                                    );
+                                        }
+                                    }
+
+                                    if (message.getForwardedFromMessageId() != null) {
+
+                                        Message forwardedMessage =
+                                                forwardedMessagesById.get(message.getForwardedFromMessageId());
+
+                                        if (forwardedMessage != null) {
+
+                                            Message finalForwardedMessage = forwardedMessage;
+
+                                            responseMono =
+                                                    responseMono.flatMap(
+                                                            r -> buildForwardedMessageResponse(
+                                                                    finalForwardedMessage
+                                                            ).map(
+                                                                    r::withForwardedFromMessageResponse
+                                                            )
+                                                    );
+                                        }
+                                    }
+
+                                    return responseMono;
                                 });
                     });
+                });
+    }
+
+    private Mono<Map<Long, Message>> getForwardedMessages(List<Message> messages) {
+        List<Long> forwardedIds = messages.stream()
+                .map(Message::getForwardedFromMessageId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        if (forwardedIds.isEmpty()) {
+            return Mono.just(Map.of());
+        }
+
+        return messageRepository
+                .findAllByIds(forwardedIds)
+                .collectMap(Message::getId);
+    }
+
+    private Mono<MessageResponse.ForwardedMessageResponse> buildForwardedMessageResponse(
+            Message message
+    ) {
+        Mono<MessageResponse.SenderInfo> senderMono =
+                userService
+                        .findById(message.getSenderId())
+                        .map(user ->
+                                new MessageResponse.SenderInfo(
+                                        user.getName(),
+                                        user.getEmail()
+                                )
+                        )
+                        .defaultIfEmpty(
+                                new MessageResponse.SenderInfo(null, null)
+                        );
+
+        Mono<List<AttachmentResponse>> attachmentsMono =
+                messageAttachmentService
+                        .findAttachmentsByMessageId(message.getId())
+                        .map(AttachmentResponse::fromEntity)
+                        .collectList();
+
+        return Mono.zip(senderMono, attachmentsMono)
+                .map(tuple -> {
+
+                    MessageResponse.SenderInfo sender = tuple.getT1();
+
+                    String content =
+                            message.getDeletedAt() != null
+                                    ? null
+                                    : message.getContent();
+
+                    return new MessageResponse.ForwardedMessageResponse(
+                            message.getId(),
+                            message.getDialogId(),
+                            message.getSenderId(),
+                            sender.name(),
+                            sender.email(),
+                            content,
+                            message.getCreatedAt(),
+                            tuple.getT2(),
+                            message.getDeletedAt() != null
+                    );
                 });
     }
 
