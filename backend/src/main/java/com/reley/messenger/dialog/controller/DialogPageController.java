@@ -26,32 +26,35 @@ public class DialogPageController {
 
     @PreAuthorize("@dialogAccess.canAccess(#dialogId, authentication)")
     @GetMapping("/dialogs/{dialogId}")
-    public Mono<String> openDialog(@PathVariable Long dialogId, Model model) {
-        return userServiceInfo.getCurrentUserId()
+    public Mono<String> openDialog(
+            @PathVariable Long dialogId,
+            Model model
+    ) {
+        return userServiceInfo
+                .getCurrentUserId()
                 .flatMap(userId ->
                         dialogService
                                 .getDialogResponse(dialogId)
                                 .flatMap(dialog -> {
 
-                                    model.addAttribute("dialog", dialog);
-                                    model.addAttribute("currentUserId", userId);
+                                    model.addAttribute(
+                                            "dialog",
+                                            dialog
+                                    );
 
-                                    return messageService
-                                            .getMessages(dialogId, null)
-                                            .collectList()
-                                            .doOnNext(messages ->
-                                                    model.addAttribute(
-                                                            "messages",
-                                                            messages
-                                                    )
+                                    model.addAttribute(
+                                            "currentUserId",
+                                            userId
+                                    );
+
+                                    return dialogService
+                                            .markAsRead(
+                                                    dialogId,
+                                                    userId
                                             )
-                                            .then(
-                                                    dialogService.markAsRead(
-                                                            dialogId,
-                                                            userId
-                                                    )
-                                            )
-                                            .thenReturn("dialogs/dialog");
+                                            .thenReturn(
+                                                    "dialogs/dialog"
+                                            );
                                 })
                 );
     }

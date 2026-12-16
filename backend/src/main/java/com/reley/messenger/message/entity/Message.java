@@ -40,4 +40,7 @@ public class Message {
     @Column("reply_to_message_id")
     private Long replyToMessageId;
 
+    @Column("forwarded_from_message_id")
+    private Long forwardedFromMessageId;
+
 }

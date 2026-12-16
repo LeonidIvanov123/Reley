@@ -2715,6 +2715,47 @@ const pinMessageButton =
         'pin-message-button'
     );
 
+const forwardMessageButton =
+    document.getElementById(
+        'forward-message-button'
+    );
+
+const forwardMessageModal =
+    document.getElementById(
+        'forward-message-modal'
+    );
+
+const closeForwardMessageModalButton =
+    document.getElementById(
+        'close-forward-message-modal'
+    );
+
+const cancelForwardMessageButton =
+    document.getElementById(
+        'cancel-forward-message'
+    );
+
+const confirmForwardMessageButton =
+    document.getElementById(
+        'confirm-forward-message'
+    );
+
+const forwardDialogSearch =
+    document.getElementById(
+        'forward-dialog-search'
+    );
+
+const forwardDialogList =
+    document.getElementById(
+        'forward-dialog-list'
+    );
+
+let forwardMessageId =
+    null;
+
+let selectedForwardDialogId =
+    null;
+
 const pageSize =
     15;
 
@@ -3652,6 +3693,104 @@ function createMessageElement(
             );
         }
 
+                /*
+                 * Пересланное сообщение
+                 */
+
+                if (
+                    message.forwardedFromMessageResponse
+                ) {
+
+                    const forwarded =
+                        message.forwardedFromMessageResponse;
+
+                    const forwardedElement =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedElement.className =
+                        'message-forwarded';
+
+                    const forwardedLine =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedLine.className =
+                        'message-forwarded-line';
+
+                    const forwardedContent =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedContent.className =
+                        'message-forwarded-content';
+
+                    const forwardedAuthor =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedAuthor.className =
+                        'message-forwarded-author';
+
+                    forwardedAuthor.textContent =
+                        '↗ Переслано от ' +
+                        (
+                            forwarded.senderName ||
+                            forwarded.senderEmail ||
+                            'Пользователь'
+                        );
+
+                    const forwardedText =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedText.className =
+                        'message-forwarded-text';
+
+                    if (
+                        forwarded.deleted
+                    ) {
+
+                        forwardedText.classList.add(
+                            'deleted'
+                        );
+
+                        forwardedText.textContent =
+                            'Сообщение удалено';
+
+                    } else {
+
+                        forwardedText.textContent =
+                            forwarded.content ||
+                            'Вложение';
+                    }
+
+                    forwardedContent.appendChild(
+                        forwardedAuthor
+                    );
+
+                    forwardedContent.appendChild(
+                        forwardedText
+                    );
+
+                    forwardedElement.appendChild(
+                        forwardedLine
+                    );
+
+                    forwardedElement.appendChild(
+                        forwardedContent
+                    );
+
+                    element.appendChild(
+                        forwardedElement
+                    );
+                }
+
 
         /*
          * Текст
@@ -3703,7 +3842,8 @@ function createMessageElement(
 
     if (
         message.content &&
-        message.content.trim()
+        message.content.trim() &&
+        !message.forwardedFromMessageResponse
     ) {
 
         const content =
@@ -4062,6 +4202,370 @@ function createMessageElement(
 
     return element;
 }
+
+/*
+ * =========================
+ * Пересылка сообщения
+ * =========================
+ */
+
+if (forwardMessageButton) {
+
+    forwardMessageButton.addEventListener(
+        'click',
+        event => {
+
+            console.log(
+                'FORWARD MESSAGE BUTTON'
+            );
+
+            console.log(
+                'forwardMessageId =',
+                forwardMessageId
+            );
+
+            console.log(
+                'forwardMessageModal =',
+                forwardMessageModal
+            );
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (!forwardMessageId) {
+                console.log(
+                    'NO FORWARD MESSAGE ID'
+                );
+                return;
+            }
+
+            closeContextMenu();
+
+            openForwardMessageModal();
+        }
+    );
+
+}
+
+function openForwardMessageModal() {
+
+    console.log(
+        'OPEN FORWARD MODAL'
+    );
+
+    if (!forwardMessageModal) {
+
+        console.log(
+            'FORWARD MODAL NOT FOUND'
+        );
+
+        return;
+    }
+
+    selectedForwardDialogId =
+        null;
+
+    if (forwardDialogSearch) {
+        forwardDialogSearch.value = '';
+    }
+
+    if (confirmForwardMessageButton) {
+        confirmForwardMessageButton.disabled =
+            true;
+    }
+
+    if (forwardDialogList) {
+        forwardDialogList.innerHTML = '';
+    }
+
+    forwardMessageModal.classList.add(
+        'open'
+    );
+
+    console.log(
+        'MODAL CLASS:',
+        forwardMessageModal.className
+    );
+
+    if (forwardDialogSearch) {
+        forwardDialogSearch.focus();
+    }
+
+    loadForwardDialogs();
+}
+
+
+function closeForwardMessageModal() {
+
+    if (!forwardMessageModal) {
+        return;
+    }
+
+    forwardMessageModal.classList.remove(
+        'open'
+    );
+
+    forwardMessageId =
+        null;
+
+    selectedForwardDialogId =
+        null;
+}
+
+async function loadForwardDialogs() {
+
+    if (!forwardDialogList) {
+        return;
+    }
+
+    forwardDialogList.innerHTML = `
+        <div class="forward-dialog-loading">
+            Загрузка...
+        </div>
+    `;
+
+    try {
+
+        const response =
+            await fetch(
+                '/api/my-dialogs'
+            );
+
+        if (!response.ok) {
+
+            throw new Error(
+                'Не удалось загрузить список диалогов'
+            );
+        }
+
+        const dialogs =
+            await response.json();
+
+        renderForwardDialogs(
+            dialogs
+        );
+
+    } catch (error) {
+
+        console.error(
+            'Failed to load dialogs for forwarding:',
+            error
+        );
+
+        forwardDialogList.innerHTML = `
+            <div class="forward-dialog-empty">
+                Не удалось загрузить диалоги
+            </div>
+        `;
+    }
+}
+
+function renderForwardDialogs(dialogs) {
+
+    if (!forwardDialogList) {
+        return;
+    }
+
+    forwardDialogList.innerHTML = '';
+
+    if (!dialogs || dialogs.length === 0) {
+
+        forwardDialogList.innerHTML =
+            '<div class="forward-dialog-empty">' +
+            'Диалогов нет' +
+            '</div>';
+
+        return;
+    }
+
+    dialogs.forEach(dialog => {
+
+        const item =
+            document.createElement('div');
+
+        item.className =
+            'forward-dialog-item';
+
+        item.dataset.dialogId =
+            dialog.id;
+
+        let name;
+
+        if (dialog.groupChat) {
+            name =
+                dialog.dialogName ||
+                'Групповой чат';
+        } else {
+            name =
+                dialog.otherParty?.name ||
+                dialog.otherParty?.email ||
+                'Диалог';
+        }
+
+        const avatar =
+            document.createElement('div');
+
+        avatar.className =
+            'forward-dialog-item-avatar';
+
+        avatar.textContent =
+            name.charAt(0).toUpperCase();
+
+        const info =
+            document.createElement('div');
+
+        info.className =
+            'forward-dialog-item-info';
+
+        const nameElement =
+            document.createElement('div');
+
+        nameElement.className =
+            'forward-dialog-item-name';
+
+        nameElement.textContent =
+            name;
+
+        const preview =
+            document.createElement('div');
+
+        preview.className =
+            'forward-dialog-item-preview';
+
+        preview.textContent =
+            dialog.lastMessagePreview ||
+            '';
+
+        info.appendChild(
+            nameElement
+        );
+
+        info.appendChild(
+            preview
+        );
+
+        item.appendChild(
+            avatar
+        );
+
+        item.appendChild(
+            info
+        );
+
+        item.addEventListener(
+            'click',
+            () => {
+
+                document
+                    .querySelectorAll(
+                        '.forward-dialog-item.selected'
+                    )
+                    .forEach(
+                        selectedItem =>
+                            selectedItem.classList.remove(
+                                'selected'
+                            )
+                    );
+
+                item.classList.add(
+                    'selected'
+                );
+
+                selectedForwardDialogId =
+                    dialog.id;
+
+                if (confirmForwardMessageButton) {
+                    confirmForwardMessageButton.disabled =
+                        false;
+                }
+            }
+        );
+
+        forwardDialogList.appendChild(
+            item
+        );
+    });
+}
+
+if (confirmForwardMessageButton) {
+
+    confirmForwardMessageButton.addEventListener(
+        'click',
+        async () => {
+
+            if (
+                !forwardMessageId ||
+                !selectedForwardDialogId
+            ) {
+                return;
+            }
+
+            confirmForwardMessageButton.disabled =
+                true;
+
+            try {
+
+                const response =
+                    await fetch(
+                        `/api/dialogs/${dialogId}/messages/${forwardMessageId}/forward`,
+                        {
+                            method: 'POST',
+
+                            headers: {
+                                'Content-Type':
+                                    'application/json'
+                            },
+
+                            body:
+                                JSON.stringify({
+                                    targetDialogId:
+                                        Number(
+                                            selectedForwardDialogId
+                                        )
+                                })
+                        }
+                    );
+
+                if (!response.ok) {
+                    throw new Error(
+                        `HTTP ${response.status}`
+                    );
+                }
+
+                closeForwardMessageModal();
+
+            } catch (error) {
+
+                console.error(
+                    'Failed to forward message:',
+                    error
+                );
+
+                confirmForwardMessageButton.disabled =
+                    false;
+            }
+        }
+    );
+}
+
+if (closeForwardMessageModalButton) {
+
+    closeForwardMessageModalButton.addEventListener(
+        'click',
+        closeForwardMessageModal
+    );
+}
+
+
+if (cancelForwardMessageButton) {
+
+    cancelForwardMessageButton.addEventListener(
+        'click',
+        closeForwardMessageModal
+    );
+}
+
+
 
 /*
  * =========================
@@ -4786,6 +5290,9 @@ function openContextMenu(
     selectedMessage =
         messageElement;
 
+    forwardMessageId =
+        messageElement.dataset.messageId;
+
     const editButton =
         document.getElementById(
             'edit-message-button'
@@ -5268,6 +5775,8 @@ document.addEventListener(
 
         closeContextMenu();
 
+        closeForwardMessageModal();
+
         closeMessageAttachmentMenu();
 
         document
@@ -5495,6 +6004,138 @@ if (pinMessageButton) {
  * =========================
  */
 
+async function loadInitialMessages() {
+
+    loadingIndicator.style.display =
+        'block';
+
+    try {
+
+        const response =
+            await fetch(
+                `/api/dialogs/${dialogId}/messages?limit=${pageSize}`
+            );
+
+        if (!response.ok) {
+
+            throw new Error(
+                'Не удалось загрузить сообщения'
+            );
+        }
+
+        const messages =
+            await response.json();
+
+        /*
+         * Убираем сообщения,
+         * которые пришли через Thymeleaf.
+         */
+
+        messagesContainer
+            .querySelectorAll(
+                '[data-message-id]'
+            )
+            .forEach(
+                element => element.remove()
+            );
+
+        /*
+         * Если сообщений нет.
+         */
+
+        if (
+            !messages ||
+            messages.length === 0
+        ) {
+
+            hasMoreMessages = false;
+
+            hasMoreNewerMessages = false;
+
+            const emptyMessages =
+                document.getElementById(
+                    'empty-messages'
+                );
+
+            if (emptyMessages) {
+                emptyMessages.hidden = false;
+            }
+
+            return;
+        }
+
+        const emptyMessages =
+            document.getElementById(
+                'empty-messages'
+            );
+
+        if (emptyMessages) {
+            emptyMessages.hidden = true;
+        }
+
+        /*
+         * ВАЖНО:
+         * используем тот же createMessageElement(),
+         * что и при скролле.
+         */
+
+        const fragment =
+            document.createDocumentFragment();
+
+        messages.forEach(
+            message => {
+
+                const element =
+                    createMessageElement(
+                        message
+                    );
+
+                fragment.appendChild(
+                    element
+                );
+            }
+        );
+
+        messagesContainer.appendChild(
+            fragment
+        );
+
+        /*
+         * Если backend вернул меньше pageSize,
+         * значит старых сообщений больше нет.
+         */
+
+        hasMoreMessages =
+            messages.length >= pageSize;
+
+        hasMoreNewerMessages =
+            false;
+
+        /*
+         * Переходим к последнему сообщению.
+         */
+
+        scrollToBottom();
+
+    } catch (error) {
+
+        console.error(
+            'Failed to load initial messages:',
+            error
+        );
+
+        showSendError(
+            error.message
+        );
+
+    } finally {
+
+        loadingIndicator.style.display =
+            'none';
+    }
+}
+
+
 async function initializeDialog() {
 
     initializeEmojiPicker();
@@ -5503,7 +6144,7 @@ async function initializeDialog() {
 
     await loadPinnedMessages();
 
-    scrollToBottom();
+    await loadInitialMessages();
 }
 
 initializeDialog();

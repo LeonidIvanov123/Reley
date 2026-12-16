@@ -23,4 +23,7 @@ public interface MessageService {
     Flux<MessageResponse> getMessageContext(Long dialogId, Long messageId, int before, int after);
 
     Flux<MessageResponse> getMessagesAfter(Long dialogId, Long afterId);
+
+    Mono<MessageResponse> forwardMessage(Long dialogId, Long messageId, Long targetDialogId);
+
 }

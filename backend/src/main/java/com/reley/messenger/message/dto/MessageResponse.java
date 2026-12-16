@@ -21,7 +21,9 @@ public record MessageResponse(
         List<MessageReactionResponse> reactions,
         List<AttachmentResponse> attachments,
         Long replyToMessageId,
-        ReplyMessageResponse replyTo
+        ReplyMessageResponse replyTo,
+        Long forwardedFromMessageId,
+        ForwardedMessageResponse forwardedFromMessageResponse
 ) {
 
     public static MessageResponse fromEntity(Message message) {
@@ -39,6 +41,8 @@ public record MessageResponse(
                 List.of(),
                 List.of(),
                 message.getReplyToMessageId(),
+                null,
+                null,
                 null
         );
     }
@@ -64,6 +68,8 @@ public record MessageResponse(
                 reactions,
                 attachments,
                 message.getReplyToMessageId(),
+                null,
+                null,
                 null
         );
     }
@@ -83,7 +89,30 @@ public record MessageResponse(
                 reactions,
                 attachments,
                 replyToMessageId,
-                replyTo
+                replyTo,
+                forwardedFromMessageId,
+                forwardedFromMessageResponse
+        );
+    }
+
+    public MessageResponse withForwardedFromMessageResponse(ForwardedMessageResponse forwardedFromMessageResponse) {
+        return new MessageResponse(
+                id,
+                dialogId,
+                senderId,
+                senderName,
+                senderEmail,
+                content,
+                createdAt,
+                editedAt,
+                deletedAt,
+                readByOther,
+                reactions,
+                attachments,
+                replyToMessageId,
+                replyTo,
+                forwardedFromMessageId,
+                forwardedFromMessageResponse
         );
     }
 
@@ -99,6 +128,19 @@ public record MessageResponse(
             String senderName,
             String content,
             OffsetDateTime createdAt,
+            boolean deleted
+    ) {
+    }
+
+    public record ForwardedMessageResponse(
+            Long id,
+            Long dialogId,
+            Long senderId,
+            String senderName,
+            String senderEmail,
+            String content,
+            OffsetDateTime createdAt,
+            List<AttachmentResponse> attachments,
             boolean deleted
     ) {
     }

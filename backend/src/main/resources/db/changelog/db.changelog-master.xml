@@ -30,5 +30,6 @@
     <include file="db/changelog/changes/021-email-notifications.xml"/>
     <include file="db/changelog/changes/022-pinned-messages.xml"/>
     <include file="db/changelog/changes/023-user-session-extend.xml"/>
+    <include file="db/changelog/changes/024-add-forwarded-from-message.xml"/>
 
 </databaseChangeLog>
