@@ -24,6 +24,60 @@ body {
     flex-direction: column;
 }
 
+.message-forwarded {
+    display: flex;
+
+    margin-bottom: 6px;
+
+    padding: 6px 8px;
+
+    border-radius: 6px;
+
+    background: rgba(57, 120, 213, 0.08);
+}
+
+.message-forwarded-line {
+    width: 3px;
+
+    flex-shrink: 0;
+
+    margin-right: 8px;
+
+    border-radius: 3px;
+
+    background: #3978d5;
+}
+
+.message-forwarded-content {
+    min-width: 0;
+}
+
+.message-forwarded-author {
+    font-size: 13px;
+
+    font-weight: 600;
+
+    color: #3978d5;
+
+    margin-bottom: 2px;
+}
+
+.message-forwarded-text {
+    font-size: 14px;
+
+    color: #444;
+
+    white-space: pre-wrap;
+
+    overflow-wrap: anywhere;
+}
+
+.message-forwarded-text.deleted {
+    color: #999;
+
+    font-style: italic;
+}
+
 .forward-message-modal {
     display: none;
     position: fixed;

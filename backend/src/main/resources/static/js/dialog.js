@@ -3693,6 +3693,104 @@ function createMessageElement(
             );
         }
 
+                /*
+                 * Пересланное сообщение
+                 */
+
+                if (
+                    message.forwardedFromMessageResponse
+                ) {
+
+                    const forwarded =
+                        message.forwardedFromMessageResponse;
+
+                    const forwardedElement =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedElement.className =
+                        'message-forwarded';
+
+                    const forwardedLine =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedLine.className =
+                        'message-forwarded-line';
+
+                    const forwardedContent =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedContent.className =
+                        'message-forwarded-content';
+
+                    const forwardedAuthor =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedAuthor.className =
+                        'message-forwarded-author';
+
+                    forwardedAuthor.textContent =
+                        '↗ Переслано от ' +
+                        (
+                            forwarded.senderName ||
+                            forwarded.senderEmail ||
+                            'Пользователь'
+                        );
+
+                    const forwardedText =
+                        document.createElement(
+                            'div'
+                        );
+
+                    forwardedText.className =
+                        'message-forwarded-text';
+
+                    if (
+                        forwarded.deleted
+                    ) {
+
+                        forwardedText.classList.add(
+                            'deleted'
+                        );
+
+                        forwardedText.textContent =
+                            'Сообщение удалено';
+
+                    } else {
+
+                        forwardedText.textContent =
+                            forwarded.content ||
+                            'Вложение';
+                    }
+
+                    forwardedContent.appendChild(
+                        forwardedAuthor
+                    );
+
+                    forwardedContent.appendChild(
+                        forwardedText
+                    );
+
+                    forwardedElement.appendChild(
+                        forwardedLine
+                    );
+
+                    forwardedElement.appendChild(
+                        forwardedContent
+                    );
+
+                    element.appendChild(
+                        forwardedElement
+                    );
+                }
+
 
         /*
          * Текст
@@ -3744,7 +3842,8 @@ function createMessageElement(
 
     if (
         message.content &&
-        message.content.trim()
+        message.content.trim() &&
+        !message.forwardedFromMessageResponse
     ) {
 
         const content =
