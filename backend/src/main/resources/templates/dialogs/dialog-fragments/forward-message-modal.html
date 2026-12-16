@@ -1,0 +1,51 @@
+<div th:fragment="forward-message-modal"
+     id="forward-message-modal"
+     class="forward-message-modal">
+
+    <div class="forward-message-modal-content">
+
+        <div class="forward-message-modal-header">
+            <span>Переслать сообщение</span>
+
+            <button
+                    type="button"
+                    id="close-forward-message-modal"
+                    class="forward-message-modal-close">
+                ×
+            </button>
+        </div>
+
+        <div class="forward-message-search">
+            <input
+                    type="text"
+                    id="forward-dialog-search"
+                    placeholder="Поиск диалога...">
+        </div>
+
+        <div
+                id="forward-dialog-list"
+                class="forward-dialog-list">
+        </div>
+
+        <div class="forward-message-modal-footer">
+
+            <button
+                    type="button"
+                    id="cancel-forward-message"
+                    class="forward-cancel-button">
+                Отмена
+            </button>
+
+            <button
+                    type="button"
+                    id="confirm-forward-message"
+                    class="forward-confirm-button"
+                    disabled>
+                Переслать
+            </button>
+
+        </div>
+
+    </div>
+
+</div>

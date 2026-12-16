@@ -853,4 +853,74 @@ public class MessageServiceImpl implements MessageService {
                 });
     }
 
+    @Override
+    public Mono<MessageResponse> forwardMessage(
+            Long sourceDialogId,
+            Long messageId,
+            Long targetDialogId
+    ) {
+        return userServiceInfo
+                .getCurrentUser()
+                .flatMap(currentUser ->
+                        messageRepository
+                                .findByIdAndDialogId(
+                                        messageId,
+                                        sourceDialogId
+                                )
+                                .switchIfEmpty(
+                                        Mono.error(
+                                                new ResponseStatusException(
+                                                        HttpStatus.NOT_FOUND,
+                                                        "Message not found"
+                                                )
+                                        )
+                                )
+                                .flatMap(originalMessage ->
+
+                                        dialogService
+                                                .findById(targetDialogId)
+                                                .switchIfEmpty(
+                                                        Mono.error(
+                                                                new ResponseStatusException(
+                                                                        HttpStatus.NOT_FOUND,
+                                                                        "Target dialog not found"
+                                                                )
+                                                        )
+                                                )
+                                                .flatMap(targetDialog -> {
+
+                                                    Message forwardedMessage =
+                                                            Message.builder()
+                                                                    .dialogId(
+                                                                            targetDialogId
+                                                                    )
+                                                                    .senderId(
+                                                                            currentUser.userId()
+                                                                    )
+                                                                    .content(
+                                                                            originalMessage.getContent()
+                                                                    )
+                                                                    .createdAt(
+                                                                            OffsetDateTime.now()
+                                                                    )
+                                                                    .forwardedFromMessageId(
+                                                                            originalMessage.getId()
+                                                                    )
+                                                                    .build();
+
+                                                    return messageRepository
+                                                            .save(forwardedMessage);
+                                                })
+                                )
+                                .flatMap(savedMessage ->
+                                        enrichMessages(
+                                                targetDialogId,
+                                                currentUser.userId(),
+                                                List.of(savedMessage)
+                                        )
+                                                .single()
+                                )
+                );
+    }
+
 }

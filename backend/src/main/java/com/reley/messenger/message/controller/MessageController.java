@@ -1,6 +1,7 @@
 package com.reley.messenger.message.controller;
 
 import com.reley.messenger.message.dto.EditMessageRequest;
+import com.reley.messenger.message.dto.ForwardMessageRequest;
 import com.reley.messenger.message.dto.MessageResponse;
 import com.reley.messenger.message.dto.SendMessageRequest;
 import com.reley.messenger.message.service.MessageService;
@@ -94,5 +95,19 @@ public class MessageController {
         return messageService
                 .searchMessages(dialogId, q, limit, offset)
                 .collectList();
+    }
+
+    @PostMapping("/{messageId}/forward")
+    @PreAuthorize("@dialogAccess.canAccess(#dialogId, authentication)")
+    public Mono<MessageResponse> forwardMessage(
+            @PathVariable Long dialogId,
+            @PathVariable Long messageId,
+            @RequestBody ForwardMessageRequest request
+    ) {
+        return messageService.forwardMessage(
+                dialogId,
+                messageId,
+                request.targetDialogId()
+        );
     }
 }

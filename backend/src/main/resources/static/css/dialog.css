@@ -24,6 +24,196 @@ body {
     flex-direction: column;
 }
 
+.forward-message-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.forward-message-modal.open {
+    display: flex;
+}
+
+.forward-message-modal-content {
+    width: 420px;
+    max-width: calc(100vw - 32px);
+    max-height: 80vh;
+
+    display: flex;
+    flex-direction: column;
+
+    background: #fff;
+    border-radius: 12px;
+
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+
+    overflow: hidden;
+}
+
+.forward-message-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 16px 18px;
+
+    font-size: 18px;
+    font-weight: 600;
+
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.forward-message-modal-close {
+    border: none;
+    background: transparent;
+
+    font-size: 26px;
+    line-height: 1;
+
+    cursor: pointer;
+
+    color: #777;
+}
+
+.forward-message-modal-close:hover {
+    color: #222;
+}
+
+.forward-message-search {
+    padding: 12px 16px;
+}
+
+.forward-message-search input {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 10px 12px;
+
+    border: 1px solid #ddd;
+    border-radius: 8px;
+
+    font-size: 14px;
+    outline: none;
+}
+
+.forward-message-search input:focus {
+    border-color: #3978d5;
+}
+
+.forward-dialog-list {
+    flex: 1;
+
+    min-height: 150px;
+    max-height: 400px;
+
+    overflow-y: auto;
+}
+
+.forward-dialog-item {
+    display: flex;
+    align-items: center;
+
+    padding: 11px 16px;
+
+    cursor: pointer;
+
+    transition: background 0.15s;
+}
+
+.forward-dialog-item:hover {
+    background: #f3f6fa;
+}
+
+.forward-dialog-item.selected {
+    background: #e7f0ff;
+}
+
+.forward-dialog-item-avatar {
+    width: 40px;
+    height: 40px;
+
+    margin-right: 12px;
+
+    border-radius: 50%;
+
+    background: #3978d5;
+    color: #fff;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+}
+
+.forward-dialog-item-info {
+    min-width: 0;
+}
+
+.forward-dialog-item-name {
+    font-size: 15px;
+    font-weight: 500;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.forward-dialog-item-preview {
+    margin-top: 3px;
+
+    font-size: 13px;
+    color: #888;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.forward-message-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    padding: 12px 16px;
+
+    border-top: 1px solid #e5e5e5;
+}
+
+.forward-cancel-button,
+.forward-confirm-button {
+    padding: 9px 16px;
+
+    border-radius: 7px;
+
+    font-size: 14px;
+
+    cursor: pointer;
+}
+
+.forward-cancel-button {
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #444;
+}
+
+.forward-confirm-button {
+    border: none;
+    background: #3978d5;
+    color: #fff;
+}
+
+.forward-confirm-button:disabled {
+    background: #b8c8df;
+    cursor: default;
+}
+
 /* =========================
    Шапка
    ========================= */
