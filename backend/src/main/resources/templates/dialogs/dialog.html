@@ -142,29 +142,12 @@
                 Загрузка сообщений...
             </div>
 
-
-            <!-- =========================
-                 Сообщения из сервера
-                 ========================= -->
-
-            <th:block th:each="message : ${messages}">
-
-                <div
-                        th:replace="~{dialogs/dialog-fragments/message :: message(
-                message=${message},
-                currentUserId=${currentUserId}
-            )}">
-                </div>
-
-            </th:block>
-
-
             <!-- =========================
                  Нет сообщений
                  ========================= -->
 
             <div id="empty-messages"
-                 th:if="${#lists.isEmpty(messages)}">
+                 hidden>
 
                 Сообщений пока нет. Напишите первым!
 

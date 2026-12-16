@@ -675,7 +675,7 @@ public class MessageServiceImpl implements MessageService {
 
                         return Flux
                                 .fromIterable(messages)
-                                .flatMap(message -> {
+                                .concatMap(message -> {
 
                                     boolean readByOther =
                                             Objects.equals(

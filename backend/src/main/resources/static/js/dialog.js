@@ -6004,6 +6004,138 @@ if (pinMessageButton) {
  * =========================
  */
 
+async function loadInitialMessages() {
+
+    loadingIndicator.style.display =
+        'block';
+
+    try {
+
+        const response =
+            await fetch(
+                `/api/dialogs/${dialogId}/messages?limit=${pageSize}`
+            );
+
+        if (!response.ok) {
+
+            throw new Error(
+                'Не удалось загрузить сообщения'
+            );
+        }
+
+        const messages =
+            await response.json();
+
+        /*
+         * Убираем сообщения,
+         * которые пришли через Thymeleaf.
+         */
+
+        messagesContainer
+            .querySelectorAll(
+                '[data-message-id]'
+            )
+            .forEach(
+                element => element.remove()
+            );
+
+        /*
+         * Если сообщений нет.
+         */
+
+        if (
+            !messages ||
+            messages.length === 0
+        ) {
+
+            hasMoreMessages = false;
+
+            hasMoreNewerMessages = false;
+
+            const emptyMessages =
+                document.getElementById(
+                    'empty-messages'
+                );
+
+            if (emptyMessages) {
+                emptyMessages.hidden = false;
+            }
+
+            return;
+        }
+
+        const emptyMessages =
+            document.getElementById(
+                'empty-messages'
+            );
+
+        if (emptyMessages) {
+            emptyMessages.hidden = true;
+        }
+
+        /*
+         * ВАЖНО:
+         * используем тот же createMessageElement(),
+         * что и при скролле.
+         */
+
+        const fragment =
+            document.createDocumentFragment();
+
+        messages.forEach(
+            message => {
+
+                const element =
+                    createMessageElement(
+                        message
+                    );
+
+                fragment.appendChild(
+                    element
+                );
+            }
+        );
+
+        messagesContainer.appendChild(
+            fragment
+        );
+
+        /*
+         * Если backend вернул меньше pageSize,
+         * значит старых сообщений больше нет.
+         */
+
+        hasMoreMessages =
+            messages.length >= pageSize;
+
+        hasMoreNewerMessages =
+            false;
+
+        /*
+         * Переходим к последнему сообщению.
+         */
+
+        scrollToBottom();
+
+    } catch (error) {
+
+        console.error(
+            'Failed to load initial messages:',
+            error
+        );
+
+        showSendError(
+            error.message
+        );
+
+    } finally {
+
+        loadingIndicator.style.display =
+            'none';
+    }
+}
+
+
 async function initializeDialog() {
 
     initializeEmojiPicker();
@@ -6012,7 +6144,7 @@ async function initializeDialog() {
 
     await loadPinnedMessages();
 
-    scrollToBottom();
+    await loadInitialMessages();
 }
 
 initializeDialog();
