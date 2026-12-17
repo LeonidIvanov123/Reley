@@ -7,6 +7,4 @@ public interface HydrateAuthorityInfoApi {
     Mono<Long> getCurrentUserId();
 
     Mono<String> getCurrentName();
-
-    Mono<String> getCurrentEmail();
 }

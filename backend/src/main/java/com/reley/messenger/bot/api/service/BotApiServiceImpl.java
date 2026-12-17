@@ -6,7 +6,7 @@ import com.reley.messenger.bot.api.dto.BotMeResponse;
 import com.reley.messenger.bot.api.dto.BotSendMessageRequest;
 import com.reley.messenger.bot.api.dto.BotUserResponse;
 import com.reley.messenger.bot.repository.BotRepository;
-import com.reley.messenger.bot.security.HydrateBotInfoApi;
+import com.reley.messenger.bot.security.HydrateBotInfo;
 import com.reley.messenger.dialog.dto.DialogListItem;
 import com.reley.messenger.dialog.dto.DialogResponse;
 import com.reley.messenger.dialog.entity.Dialog;
@@ -33,7 +33,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BotApiServiceImpl implements BotApiService {
 
-    private final HydrateBotInfoApi botInfo;
+    private final HydrateBotInfo botInfo;
     private final BotRepository botRepository;
 
     private final DialogRepository dialogRepository;
@@ -47,7 +47,7 @@ public class BotApiServiceImpl implements BotApiService {
     @Override
     public Mono<BotMeResponse> getCurrentBot() {
 
-        return botInfo.getCurrentBotId()
+        return botInfo.getCurrentUserId()
                 .flatMap(botRepository::findById)
                 .switchIfEmpty(
                         Mono.error(
@@ -391,7 +391,7 @@ public class BotApiServiceImpl implements BotApiService {
 
     private Mono<Long> getCurrentBotUserId() {
 
-        return botInfo.getCurrentBotUserId()
+        return botInfo.getCurrentUserId()
                 .switchIfEmpty(
                         Mono.error(
                                 new ResponseStatusException(
