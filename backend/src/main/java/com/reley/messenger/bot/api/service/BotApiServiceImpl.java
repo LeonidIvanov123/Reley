@@ -12,11 +12,11 @@ import com.reley.messenger.dialog.dto.DialogResponse;
 import com.reley.messenger.dialog.entity.Dialog;
 import com.reley.messenger.dialog.repository.DialogParticipantRepository;
 import com.reley.messenger.dialog.repository.DialogRepository;
+import com.reley.messenger.dialog.service.DialogService;
 import com.reley.messenger.dialog.service.DialogServiceImpl;
-import com.reley.messenger.exception.ChatHaveNoAccess;
 import com.reley.messenger.message.dto.MessageResponse;
-import com.reley.messenger.message.entity.Message;
-import com.reley.messenger.message.repository.MessageRepository;
+import com.reley.messenger.message.dto.SendMessageRequest;
+import com.reley.messenger.message.service.MessageService;
 import com.reley.messenger.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,7 +26,6 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.OffsetDateTime;
-import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -36,10 +35,11 @@ public class BotApiServiceImpl implements BotApiService {
     private final HydrateBotInfo botInfo;
     private final BotRepository botRepository;
 
+    private final DialogService dialogService;
     private final DialogRepository dialogRepository;
     private final DialogParticipantRepository participantRepository;
 
-    private final MessageRepository messageRepository;
+    private final MessageService messageService;
 
     private final UserRepository userRepository;
 
@@ -78,13 +78,7 @@ public class BotApiServiceImpl implements BotApiService {
                         )
                 )
                 .flatMapMany(bot ->
-                        dialogRepository.findAllByUserId(bot.getBotUserId())
-                )
-                .flatMap(dialog ->
-                        createDialogListItem(
-                                dialog,
-                                getCurrentBotUserId()
-                        )
+                        dialogService.getMyDialogs()
                 )
                 .sort(
                         (a, b) -> {
@@ -110,17 +104,7 @@ public class BotApiServiceImpl implements BotApiService {
 
     @Override
     public Mono<DialogResponse> getDialog(Long dialogId) {
-
-        return getCurrentBotUserId()
-                .flatMap(botUserId ->
-                        checkBotAccess(dialogId, botUserId)
-                                .then(
-                                        getDialogResponseForBot(
-                                                dialogId,
-                                                botUserId
-                                        )
-                                )
-                );
+        return dialogService.getDialogResponse(dialogId);
     }
 
 
@@ -129,85 +113,16 @@ public class BotApiServiceImpl implements BotApiService {
             Long dialogId,
             Long beforeId
     ) {
-
-        return getCurrentBotUserId()
-                .flatMapMany(botUserId ->
-                        checkBotAccess(dialogId, botUserId)
-                                .thenMany(
-                                        findMessages(
-                                                dialogId,
-                                                beforeId
-                                        )
-                                )
-                                .collectList()
-                                .flatMapMany(messages -> {
-
-                                    Collections.reverse(messages);
-
-                                    return enrichMessages(
-                                            messages
-                                    );
-                                })
-                );
+        return messageService.getMessages(dialogId, beforeId);
     }
-
 
     @Override
     public Mono<MessageResponse> sendMessage(
             Long dialogId,
             BotSendMessageRequest request
     ) {
-
-        String content =
-                request.content() == null
-                        ? ""
-                        : request.content().trim();
-
-        if (content.isBlank()) {
-            return Mono.error(
-                    new ResponseStatusException(
-                            HttpStatus.BAD_REQUEST,
-                            "Сообщение не может быть пустым"
-                    )
-            );
-        }
-
-        return getCurrentBotUserId()
-                .flatMap(botUserId ->
-                        checkBotAccess(dialogId, botUserId)
-                                .then(
-                                        dialogRepository.findById(dialogId)
-                                )
-                                .switchIfEmpty(
-                                        Mono.error(
-                                                new ResponseStatusException(
-                                                        HttpStatus.NOT_FOUND,
-                                                        "Диалог не найден"
-                                                )
-                                        )
-                                )
-                                .flatMap(dialog -> {
-
-                                    OffsetDateTime now =
-                                            OffsetDateTime.now();
-
-                                    Message message =
-                                            Message.builder()
-                                                    .dialogId(dialogId)
-                                                    .senderId(botUserId)
-                                                    .content(content)
-                                                    .createdAt(now)
-                                                    .build();
-
-                                    return messageRepository
-                                            .save(message);
-                                })
-                                .flatMap(message ->
-                                        buildMessageResponse(message)
-                                )
-                );
+        return messageService.sendMessage(dialogId, new SendMessageRequest(request.content(), List.of(), null));
     }
-
 
     @Override
     public Mono<DialogResponse> createDialog(BotCreateDialogRequest request) {
@@ -312,80 +227,8 @@ public class BotApiServiceImpl implements BotApiService {
             );
         }
 
-        return getCurrentBotUserId()
-                .flatMap(botUserId ->
-                        checkBotAccess(dialogId, botUserId)
-                                .then(
-                                        dialogRepository.findById(dialogId)
-                                )
-                                .switchIfEmpty(
-                                        Mono.error(
-                                                new ResponseStatusException(
-                                                        HttpStatus.NOT_FOUND,
-                                                        "Диалог не найден"
-                                                )
-                                        )
-                                )
-                                .flatMap(dialog -> {
+        return dialogService.addParticipant(dialogId, request.userId()).then();
 
-                                    if (!dialog.isGroupChat()) {
-                                        return Mono.error(
-                                                new ResponseStatusException(
-                                                        HttpStatus.BAD_REQUEST,
-                                                        "Пользователя можно добавить только в группу"
-                                                )
-                                        );
-                                    }
-
-                                    return userRepository
-                                            .findById(request.userId())
-                                            .switchIfEmpty(
-                                                    Mono.error(
-                                                            new ResponseStatusException(
-                                                                    HttpStatus.NOT_FOUND,
-                                                                    "Пользователь не найден"
-                                                            )
-                                                    )
-                                            )
-                                            .flatMap(user -> {
-
-                                                if (user.isHiddenFromDirectory()) {
-                                                    return Mono.error(
-                                                            new ResponseStatusException(
-                                                                    HttpStatus.FORBIDDEN,
-                                                                    "Пользователь скрыт из каталога"
-                                                            )
-                                                    );
-                                                }
-
-                                                return participantRepository
-                                                        .existsByDialogIdAndUserId(
-                                                                dialogId,
-                                                                user.getId()
-                                                        )
-                                                        .flatMap(exists -> {
-
-                                                            if (exists) {
-                                                                return Mono.error(
-                                                                        new ResponseStatusException(
-                                                                                HttpStatus.BAD_REQUEST,
-                                                                                "Пользователь уже является участником"
-                                                                        )
-                                                                );
-                                                            }
-
-                                                            return participantRepository
-                                                                    .insert(
-                                                                            dialogId,
-                                                                            user.getId(),
-                                                                            false,
-                                                                            OffsetDateTime.now()
-                                                                    );
-                                                        });
-                                            });
-                                })
-                )
-                .then();
     }
 
 
@@ -401,52 +244,6 @@ public class BotApiServiceImpl implements BotApiService {
                         )
                 );
     }
-
-
-    private Mono<Void> checkBotAccess(
-            Long dialogId,
-            Long botUserId
-    ) {
-
-        return participantRepository
-                .existsByDialogIdAndUserId(
-                        dialogId,
-                        botUserId
-                )
-                .flatMap(exists -> {
-
-                    if (!exists) {
-                        return Mono.error(
-                                new ChatHaveNoAccess(
-                                        "Бот не является участником диалога"
-                                )
-                        );
-                    }
-
-                    return Mono.empty();
-                });
-    }
-
-
-    private Flux<Message> findMessages(
-            Long dialogId,
-            Long beforeId
-    ) {
-
-        if (beforeId == null) {
-            return messageRepository
-                    .findTop15ByDialogIdOrderByIdDesc(
-                            dialogId
-                    );
-        }
-
-        return messageRepository
-                .findTop15ByDialogIdAndIdLessThanOrderByIdDesc(
-                        dialogId,
-                        beforeId
-                );
-    }
-
 
     private Mono<DialogResponse> getDialogResponseForBot(
             Long dialogId,
@@ -689,102 +486,4 @@ public class BotApiServiceImpl implements BotApiService {
                 .then();
     }
 
-
-    private Mono<DialogListItem> createDialogListItem(
-            Dialog dialog,
-            Mono<Long> botUserIdMono
-    ) {
-
-        return botUserIdMono
-                .flatMap(botUserId -> {
-
-                    if (dialog.isGroupChat()) {
-
-                        return Mono.just(
-                                new DialogListItem(
-                                        dialog.getId(),
-                                        dialog.getDialogName(),
-                                        true,
-                                        null,
-                                        "",
-                                        null,
-                                        0
-                                )
-                        );
-                    }
-
-                    Long otherUserId;
-
-                    if (DialogServiceImpl.FAVORITE_DIALOG.equals(
-                            dialog.getDialogName()
-                    )) {
-
-                        otherUserId = botUserId;
-
-                    } else if (
-                            botUserId.equals(dialog.getOwnerId())
-                    ) {
-
-                        otherUserId =
-                                dialog.getParticipantId();
-
-                    } else {
-
-                        otherUserId =
-                                dialog.getOwnerId();
-                    }
-
-                    return userRepository
-                            .findById(otherUserId)
-                            .map(user ->
-                                    new DialogListItem(
-                                            dialog.getId(),
-                                            dialog.getDialogName(),
-                                            false,
-                                            user,
-                                            "",
-                                            dialog.getUpdatedAt(),
-                                            0
-                                    )
-                            );
-                });
-    }
-
-
-    private Mono<MessageResponse> buildMessageResponse(
-            Message message
-    ) {
-
-        return userRepository
-                .findById(message.getSenderId())
-                .switchIfEmpty(
-                        Mono.error(
-                                new ResponseStatusException(
-                                        HttpStatus.INTERNAL_SERVER_ERROR,
-                                        "Sender not found"
-                                )
-                        )
-                )
-                .map(sender ->
-                        MessageResponse.fromEntity(
-                                message,
-                                false,
-                                List.of(),
-                                new MessageResponse.SenderInfo(
-                                        sender.getName(),
-                                        sender.getEmail()
-                                ),
-                                List.of()
-                        )
-                );
-    }
-
-
-    private Flux<MessageResponse> enrichMessages(
-            List<Message> messages
-    ) {
-
-        return Flux.fromIterable(messages)
-                .concatMap(this::buildMessageResponse);
-    }
 }
