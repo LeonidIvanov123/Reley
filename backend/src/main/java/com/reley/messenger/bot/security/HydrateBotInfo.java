@@ -1,6 +1,5 @@
-package com.reley.messenger.bot.service;
+package com.reley.messenger.bot.security;
 
-import com.reley.messenger.bot.security.BotPrincipal;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;

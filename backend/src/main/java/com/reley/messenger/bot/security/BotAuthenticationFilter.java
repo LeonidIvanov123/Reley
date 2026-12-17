@@ -52,7 +52,7 @@ public class BotAuthenticationFilter implements WebFilter {
         return botRepository
                 .findByTokenHashAndDeletedAtIsNullAndDisabledFalse(tokenHash)
                 .flatMap(bot -> authenticate(exchange, chain, bot))
-                .switchIfEmpty(unauthorized(exchange));
+                .switchIfEmpty(Mono.defer(() -> unauthorized(exchange)));
     }
 
     private Mono<Void> authenticate(
@@ -68,12 +68,6 @@ public class BotAuthenticationFilter implements WebFilter {
                         null,
                         java.util.Collections.emptyList()
                 );
-
-        System.out.println(
-                "BOT AUTHENTICATED: botId=" + principal.botId()
-                        + ", botUserId=" + principal.botUserId()
-                        + ", authenticated=" + authentication.isAuthenticated()
-        );
 
         return chain
                 .filter(exchange)

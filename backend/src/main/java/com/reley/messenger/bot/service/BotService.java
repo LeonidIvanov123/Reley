@@ -22,4 +22,6 @@ public interface BotService {
 
     Mono<Void> delete(Long botId);
 
+    Flux<BotResponse> search(String username);
+
 }

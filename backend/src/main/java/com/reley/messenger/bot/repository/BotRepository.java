@@ -52,4 +52,15 @@ public interface BotRepository extends ReactiveCrudRepository<Bot, Long> {
             OffsetDateTime createdAt,
             boolean disabled
     );
+
+    @Query("""
+    SELECT *
+    FROM bots
+    WHERE deleted_at IS NULL
+      AND disabled = false
+      AND LOWER(username) LIKE LOWER(CONCAT('%', :username, '%'))
+    ORDER BY username
+    LIMIT 50
+    """)
+    Flux<Bot> searchActiveBots(String username);
 }

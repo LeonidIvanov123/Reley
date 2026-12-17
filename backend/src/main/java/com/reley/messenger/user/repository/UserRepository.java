@@ -123,4 +123,22 @@ public interface UserRepository extends ReactiveCrudRepository<User, Long> {
             OffsetDateTime updatedAt
     );
 
+    @Query("""
+    SELECT *
+    FROM users
+    WHERE hidden_from_directory = false
+      AND (
+          :filter IS NULL
+          OR LOWER(email) LIKE LOWER(CONCAT('%', :filter, '%'))
+      )
+    ORDER BY id
+    LIMIT :limit
+    OFFSET :offset
+    """)
+    Flux<User> findAvailableForBot(
+            String filter,
+            int limit,
+            int offset
+    );
+
 }

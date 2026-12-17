@@ -118,6 +118,17 @@ public class BotServiceImpl implements BotService {
         return null;
     }
 
+    @Override
+    public Flux<BotResponse> search(String username) {
+
+        if (username == null || username.isBlank()) {
+            return Flux.empty();
+        }
+
+        return botRepository.searchActiveBots(username)
+                .map(BotResponse::fromBot);
+    }
+
     private Mono<BotResponse> createBot(
             Long ownerId,
             String name,

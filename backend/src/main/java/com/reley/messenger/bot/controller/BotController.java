@@ -11,12 +11,12 @@ import reactor.core.publisher.Mono;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/my-bots")
+@RequestMapping("api")
 public class BotController {
 
     private final BotService botService;
 
-    @PostMapping
+    @PostMapping("my-bots")
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<BotResponse> create(
             @RequestBody CreateBotRequest request
@@ -24,12 +24,19 @@ public class BotController {
         return botService.create(request.name(), request.username());
     }
 
-    @GetMapping
+    @GetMapping("my-bots")
     public Flux<BotResponse> getMyBots() {
         return botService.getMyBots();
     }
 
-    @DeleteMapping("/{botId}")
+    @GetMapping("bots/search")
+    public Flux<BotResponse> search(
+            @RequestParam String username
+    ) {
+        return botService.search(username);
+    }
+
+    @DeleteMapping("my-bots/{botId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Mono<Void> delete(
             @PathVariable Long botId
@@ -37,7 +44,7 @@ public class BotController {
         return botService.delete(botId);
     }
 
-    @PostMapping("/{botId}/token/refresh")
+    @PostMapping("my-bots/{botId}/token/refresh")
     public Mono<BotResponse> refreshToken(@PathVariable Long botId) {
         return botService.refreshBotToken(botId);
     }

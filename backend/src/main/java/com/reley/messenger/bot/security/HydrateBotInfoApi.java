@@ -1,6 +1,5 @@
-package com.reley.messenger.bot.service;
+package com.reley.messenger.bot.security;
 
-import com.reley.messenger.bot.security.BotPrincipal;
 import reactor.core.publisher.Mono;
 
 public interface HydrateBotInfoApi {
