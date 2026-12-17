@@ -8,6 +8,7 @@ public record BotUserResponse(
         Long id,
         String name,
         String username,
+        String email,
         OffsetDateTime createdAt,
         OffsetDateTime lastSeenAt
 ) {
@@ -16,6 +17,7 @@ public record BotUserResponse(
                 user.getId(),
                 user.getName(),
                 user.getUsername(),
+                user.getEmail(),
                 user.getCreatedAt(),
                 user.getLastSeenAt()
         );

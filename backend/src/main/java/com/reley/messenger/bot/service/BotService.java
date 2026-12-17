@@ -24,4 +24,6 @@ public interface BotService {
 
     Flux<BotResponse> search(String username);
 
+    Flux<BotResponse> getAvailableBots();
+
 }

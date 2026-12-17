@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 
 public record BotResponse(
         Long id,
+        Long botUserId,
         String name,
         String username,
         String token,
@@ -13,10 +14,10 @@ public record BotResponse(
 ) {
 
     public static BotResponse fromBot(Bot bot) {
-        return new BotResponse(bot.getId(), bot.getName(), bot.getUsername(), null, bot.getCreatedAt());
+        return new BotResponse(bot.getId(), bot.getBotUserId(), bot.getName(), bot.getUsername(), null, bot.getCreatedAt());
     }
 
     public static BotResponse fromBotWithNewToken(Bot bot, String token) {
-        return new BotResponse(bot.getId(), bot.getName(), bot.getUsername(), token, bot.getCreatedAt());
+        return new BotResponse(bot.getId(), bot.getBotUserId(), bot.getName(), bot.getUsername(), token, bot.getCreatedAt());
     }
 }

@@ -12,7 +12,6 @@ import com.reley.messenger.dialog.dto.DialogResponse;
 import com.reley.messenger.dialog.entity.Dialog;
 import com.reley.messenger.dialog.repository.DialogParticipantRepository;
 import com.reley.messenger.dialog.repository.DialogRepository;
-import com.reley.messenger.dialog.service.DialogService;
 import com.reley.messenger.dialog.service.DialogServiceImpl;
 import com.reley.messenger.exception.ChatHaveNoAccess;
 import com.reley.messenger.message.dto.MessageResponse;
@@ -20,7 +19,6 @@ import com.reley.messenger.message.entity.Message;
 import com.reley.messenger.message.repository.MessageRepository;
 import com.reley.messenger.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -35,21 +33,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BotApiServiceImpl implements BotApiService {
 
-    private static final int MAX_USERS_LIMIT = 100;
-    private static final int MAX_MESSAGES_LIMIT = 50;
-
     private final HydrateBotInfoApi botInfo;
     private final BotRepository botRepository;
 
     private final DialogRepository dialogRepository;
     private final DialogParticipantRepository participantRepository;
-    private final DialogService dialogService;
 
     private final MessageRepository messageRepository;
 
     private final UserRepository userRepository;
-
-    private final ApplicationEventPublisher eventPublisher;
 
 
     @Override
@@ -271,18 +263,9 @@ public class BotApiServiceImpl implements BotApiService {
     @Override
     public Flux<BotUserResponse> getAvailableUsers(
             String filter,
-            int limit,
-            int offset
+            int safeLimit,
+            int safeOffset
     ) {
-
-        int safeLimit =
-                Math.min(
-                        Math.max(limit, 1),
-                        MAX_USERS_LIMIT
-                );
-
-        int safeOffset =
-                Math.max(offset, 0);
 
         String normalizedFilter =
                 filter == null || filter.isBlank()

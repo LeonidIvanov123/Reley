@@ -14,9 +14,9 @@ public interface BotRepository extends ReactiveCrudRepository<Bot, Long> {
 
     Mono<Bot> findByTokenHashAndDeletedAtIsNullAndDisabledFalse(String tokenHash);
 
-    Mono<Boolean> existsByUsername(String username);
+    Flux<Bot> findAllByDeletedAtIsNullAndDisabledFalseOrderByUsername();
 
-    Mono<Boolean> existsByTokenHash(String tokenHash);
+    Mono<Boolean> existsByUsername(String username);
 
     Flux<Bot> findAllByOwnerId(Long ownerId);
 

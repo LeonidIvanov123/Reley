@@ -129,6 +129,13 @@ public class BotServiceImpl implements BotService {
                 .map(BotResponse::fromBot);
     }
 
+    @Override
+    public Flux<BotResponse> getAvailableBots() {
+        return botRepository
+                .findAllByDeletedAtIsNullAndDisabledFalseOrderByUsername()
+                .map(BotResponse::fromBot);
+    }
+
     private Mono<BotResponse> createBot(
             Long ownerId,
             String name,

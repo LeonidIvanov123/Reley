@@ -36,6 +36,11 @@ public class BotController {
         return botService.search(username);
     }
 
+    @GetMapping("bots")
+    public Flux<BotResponse> getAvailableBots() {
+        return botService.getAvailableBots();
+    }
+
     @DeleteMapping("my-bots/{botId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Mono<Void> delete(
