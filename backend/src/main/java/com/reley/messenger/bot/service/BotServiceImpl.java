@@ -2,6 +2,7 @@ package com.reley.messenger.bot.service;
 
 import com.reley.messenger.bot.dto.BotResponse;
 import com.reley.messenger.bot.repository.BotRepository;
+import com.reley.messenger.exception.EditBotException;
 import com.reley.messenger.user.repository.UserRepository;
 import com.reley.messenger.user.service.HydrateUserInfoApi;
 import lombok.RequiredArgsConstructor;
@@ -63,6 +64,13 @@ public class BotServiceImpl implements BotService {
 
     @Override
     public Mono<BotResponse> create(String name, String username) {
+
+        if (!username.matches("^[a-zA-Z0-9_]+$")) {
+            return Mono.error(
+                    new EditBotException("Для username разрешены латинские символы, цифры и нижнее подчеркивание '_'")
+            );
+        }
+
         return userServiceInfo
                 .getCurrentUserId()
                 .flatMap(ownerId ->
@@ -70,7 +78,7 @@ public class BotServiceImpl implements BotService {
                                 .flatMap(exists -> {
                                     if (exists) {
                                         return Mono.error(
-                                                new IllegalArgumentException("Bot with username '%s' already exists".formatted(username))
+                                                new EditBotException("Бот с username '%s' уже существует".formatted(username))
                                         );
                                     }
 
@@ -87,7 +95,7 @@ public class BotServiceImpl implements BotService {
                         botRepository.findByOwnerIdAndId(ownerId, botId)
                 )
                 .switchIfEmpty(
-                        Mono.error(new IllegalArgumentException("Bot not found"))
+                        Mono.error(new EditBotException("Бот с id '%s' не найден".formatted(botId)))
                 )
                 .flatMap(bot -> {
 
@@ -168,10 +176,7 @@ public class BotServiceImpl implements BotService {
                     .encodeToString(hash);
 
         } catch (Exception e) {
-            throw new IllegalStateException(
-                    "Failed to hash bot token",
-                    e
-            );
+            throw new EditBotException("Ошибка при создании хэша токена для бота");
         }
     }
 }

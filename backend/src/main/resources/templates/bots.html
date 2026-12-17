@@ -45,16 +45,37 @@
         .form-row {
             display: flex;
             gap: 12px;
-            margin-bottom: 15px;
+            margin-bottom: 8px;
         }
 
-        .form-row input {
+        .form-field {
             flex: 1;
+        }
+
+        .form-field input {
+            width: 100%;
             padding: 10px 12px;
             border: 1px solid #ccc;
             border-radius: 6px;
             font-size: 14px;
             box-sizing: border-box;
+        }
+
+        .form-field input.invalid {
+            border-color: #dc3545;
+        }
+
+        .field-hint {
+            color: #777;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .field-error {
+            color: #dc3545;
+            font-size: 12px;
+            margin-top: 5px;
+            min-height: 16px;
         }
 
         .bot-card {
@@ -63,10 +84,6 @@
             border-radius: 10px;
             padding: 18px;
             margin-bottom: 15px;
-        }
-
-        .bot-card.deleted {
-            opacity: 0.6;
         }
 
         .bot-name {
@@ -149,6 +166,12 @@
             color: #198754;
             margin-top: 10px;
         }
+
+        .bot-error {
+            color: #dc3545;
+            margin-top: 12px;
+            font-size: 14px;
+        }
     </style>
 </head>
 
@@ -158,6 +181,12 @@
 
     <div class="bots-header">
         <h1>Мои боты</h1>
+
+        <button
+                class="button-secondary"
+                onclick="window.location.href='/profile'">
+            ← Профиль
+        </button>
     </div>
 
     <div class="bot-form">
@@ -165,20 +194,41 @@
         <h2>Создать бота</h2>
 
         <div class="form-row">
-            <input
-                    id="botName"
-                    type="text"
-                    placeholder="Название"
-                    maxlength="255">
 
-            <input
-                    id="botUsername"
-                    type="text"
-                    placeholder="Username"
-                    maxlength="255">
+            <div class="form-field">
+
+                <input
+                        id="botName"
+                        type="text"
+                        placeholder="Название"
+                        maxlength="255">
+
+            </div>
+
+            <div class="form-field">
+
+                <input
+                        id="botUsername"
+                        type="text"
+                        placeholder="Username"
+                        maxlength="50"
+                        autocomplete="off">
+
+                <div class="field-hint">
+                    Только латинские буквы, цифры и _
+                </div>
+
+                <div
+                        id="usernameError"
+                        class="field-error">
+                </div>
+
+            </div>
+
         </div>
 
         <button
+                id="createBotButton"
                 class="button-primary"
                 onclick="createBot()">
             Создать бота
@@ -199,45 +249,103 @@
 
 <script>
 
-    document.addEventListener('DOMContentLoaded', loadBots);
+    const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
+
+    document.addEventListener(
+        'DOMContentLoaded',
+        loadBots
+    );
+
+    const usernameInput =
+        document.getElementById('botUsername');
+
+    usernameInput.addEventListener(
+        'input',
+        validateUsername
+    );
+
+    function validateUsername() {
+
+        const value = usernameInput.value;
+
+        const errorElement =
+            document.getElementById('usernameError');
+
+        usernameInput.classList.remove('invalid');
+        errorElement.textContent = '';
+
+        if (!value) {
+            return false;
+        }
+
+        if (!USERNAME_PATTERN.test(value)) {
+
+            usernameInput.classList.add('invalid');
+
+            errorElement.textContent =
+                'Username может содержать только латинские буквы, цифры и _';
+
+            return false;
+        }
+
+        return true;
+    }
 
     async function loadBots() {
 
-        const response = await fetch('/api/my-bots');
+        const response =
+            await fetch('/api/my-bots');
 
         if (!response.ok) {
+
+            const error =
+                await readError(response);
+
             document.getElementById('botsList').innerHTML =
-                '<div class="empty-message">Не удалось загрузить ботов</div>';
+                `<div class="empty-message error-message">
+                    ${escapeHtml(error)}
+                </div>`;
+
             return;
         }
 
-        const bots = await response.json();
+        const bots =
+            await response.json();
 
         renderBots(bots);
     }
 
     function renderBots(bots) {
 
-        const container = document.getElementById('botsList');
+        const container =
+            document.getElementById('botsList');
 
         if (!bots.length) {
+
             container.innerHTML =
-                '<div class="empty-message">У вас пока нет ботов</div>';
+                '<div class="empty-message">' +
+                'У вас пока нет ботов' +
+                '</div>';
+
             return;
         }
 
-        container.innerHTML = bots
-            .map(createBotElement)
-            .join('');
+        container.innerHTML =
+            bots
+                .map(createBotElement)
+                .join('');
     }
 
     function createBotElement(bot) {
 
         const createdAt =
-            new Date(bot.createdAt).toLocaleString('ru-RU');
+            new Date(bot.createdAt)
+                .toLocaleString('ru-RU');
 
         return `
-            <div class="bot-card">
+            <div
+                class="bot-card"
+                id="bot-${bot.id}">
 
                 <div class="bot-name">
                     ${escapeHtml(bot.name)}
@@ -249,6 +357,11 @@
 
                 <div class="bot-date">
                     Создан: ${createdAt}
+                </div>
+
+                <div
+                    id="bot-error-${bot.id}"
+                    class="bot-error">
                 </div>
 
                 <div class="bot-actions">
@@ -274,10 +387,14 @@
     async function createBot() {
 
         const name =
-            document.getElementById('botName').value.trim();
+            document.getElementById('botName')
+                .value
+                .trim();
 
         const username =
-            document.getElementById('botUsername').value.trim();
+            document.getElementById('botUsername')
+                .value
+                .trim();
 
         const errorElement =
             document.getElementById('createError');
@@ -285,44 +402,52 @@
         errorElement.textContent = '';
 
         if (!name || !username) {
+
             errorElement.textContent =
                 'Заполните название и username';
 
             return;
         }
 
-        const response = await fetch('/api/my-bots', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                name,
-                username
-            })
-        });
+        if (!validateUsername()) {
+            return;
+        }
+
+        const response =
+            await fetch('/api/my-bots', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name,
+                    username
+                })
+            });
 
         if (!response.ok) {
 
-            const text = await response.text();
+            const error =
+                await readError(response);
 
             errorElement.textContent =
-                text || 'Не удалось создать бота';
+                error;
 
             return;
         }
 
-        const bot = await response.json();
+        const bot =
+            await response.json();
 
         document.getElementById('botName').value = '';
         document.getElementById('botUsername').value = '';
 
-        showToken(bot);
-
-        loadBots();
+        renderBotsWithToken(bot);
     }
 
     async function refreshToken(botId) {
+
+        clearBotError(botId);
 
         if (!confirm(
             'Старый токен перестанет работать. Выпустить новый?'
@@ -330,24 +455,36 @@
             return;
         }
 
-        const response = await fetch(
-            `/api/my-bots/${botId}/token/refresh`,
-            {
-                method: 'POST'
-            }
-        );
+        const response =
+            await fetch(
+                `/api/my-bots/${botId}/token/refresh`,
+                {
+                    method: 'POST'
+                }
+            );
 
         if (!response.ok) {
-            alert('Не удалось перевыпустить токен');
+
+            const error =
+                await readError(response);
+
+            showBotError(
+                botId,
+                error
+            );
+
             return;
         }
 
-        const bot = await response.json();
+        const bot =
+            await response.json();
 
-        showToken(bot);
+        updateBotWithToken(bot);
     }
 
     async function deleteBot(botId) {
+
+        clearBotError(botId);
 
         if (!confirm(
             'Удалить бота? Старый токен перестанет работать.'
@@ -355,40 +492,67 @@
             return;
         }
 
-        const response = await fetch(
-            `/api/my-bots/${botId}`,
-            {
-                method: 'DELETE'
-            }
-        );
+        const response =
+            await fetch(
+                `/api/my-bots/${botId}`,
+                {
+                    method: 'DELETE'
+                }
+            );
 
         if (!response.ok) {
-            alert('Не удалось удалить бота');
+
+            const error =
+                await readError(response);
+
+            showBotError(
+                botId,
+                error
+            );
+
             return;
         }
 
         loadBots();
     }
 
-    function showToken(bot) {
+    function renderBotsWithToken(bot) {
 
-        const token = bot.token;
+        loadBots()
+            .then(() => updateBotWithToken(bot));
+    }
 
-        if (!token) {
+    function updateBotWithToken(bot) {
+
+        const card =
+            document.getElementById(
+                `bot-${bot.id}`
+            );
+
+        if (!card || !bot.token) {
             return;
         }
 
-        const container = document.createElement('div');
+        const existingTokenBox =
+            card.querySelector('.token-box');
 
-        container.className = 'token-box';
+        if (existingTokenBox) {
+            existingTokenBox.remove();
+        }
 
-        container.innerHTML = `
+        const tokenBox =
+            document.createElement('div');
+
+        tokenBox.className =
+            'token-box';
+
+        tokenBox.innerHTML = `
             <strong>
                 Токен бота
             </strong>
 
             <span class="token-value">
-                ${escapeHtml(token)}
+                ${escapeHtml(bot.token)}
             </span>
 
             <button
@@ -398,27 +562,86 @@
             </button>
         `;
 
-        document.querySelector('.bots-page')
-            .insertBefore(
-                container,
-                document.getElementById('botsList')
-            );
+        card.appendChild(tokenBox);
+
+        tokenBox.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest'
+        });
     }
 
     async function copyToken(button) {
 
         const token =
-            button.previousElementSibling.textContent.trim();
+            button
+                .previousElementSibling
+                .textContent
+                .trim();
 
         await navigator.clipboard.writeText(token);
 
-        const oldText = button.textContent;
+        const oldText =
+            button.textContent;
 
-        button.textContent = 'Скопировано';
+        button.textContent =
+            'Скопировано';
 
         setTimeout(() => {
-            button.textContent = oldText;
+            button.textContent =
+                oldText;
         }, 1500);
+    }
+
+    function showBotError(
+        botId,
+        message
+    ) {
+
+        const errorElement =
+            document.getElementById(
+                `bot-error-${botId}`
+            );
+
+        if (!errorElement) {
+            return;
+        }
+
+        errorElement.textContent =
+            message;
+    }
+
+    function clearBotError(botId) {
+
+        const errorElement =
+            document.getElementById(
+                `bot-error-${botId}`
+            );
+
+        if (errorElement) {
+            errorElement.textContent = '';
+        }
+    }
+
+    async function readError(response) {
+
+        try {
+
+            const data =
+                await response.json();
+
+            if (data.description) {
+                return data.description;
+            }
+
+            if (data.message) {
+                return data.message;
+            }
+
+        } catch (e) {
+            // response is not JSON
+        }
+
+        return 'Произошла ошибка';
     }
 
     function escapeHtml(value) {
@@ -428,7 +651,10 @@
             .replaceAll('<', '&lt;')
             .replaceAll('>', '&gt;')
             .replaceAll('"', '&quot;')
-            .replaceAll("'", '&#039;');
+            .replaceAll(
+                "'",
+                '&#039;'
+            );
     }
 
 </script>
