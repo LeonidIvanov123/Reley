@@ -47,7 +47,7 @@ public class BotApiServiceImpl implements BotApiService {
     @Override
     public Mono<BotMeResponse> getCurrentBot() {
 
-        return botInfo.getCurrentUserId()
+        return botInfo.getCurrentBotId()
                 .flatMap(botRepository::findById)
                 .switchIfEmpty(
                         Mono.error(
