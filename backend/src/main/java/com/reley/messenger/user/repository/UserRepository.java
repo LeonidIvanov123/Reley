@@ -86,4 +86,59 @@ public interface UserRepository extends ReactiveCrudRepository<User, Long> {
             int limit
     );
 
+    @Query("""
+    INSERT INTO users (
+        email,
+        name,
+        phone,
+        username,
+        last_seen_at,
+        avatar,
+        avatar_content_type,
+        hidden_from_directory,
+        created_at,
+        updated_at,
+        email_notification_minutes
+    )
+    VALUES (
+        :email,
+        :name,
+        NULL,
+        :username,
+        NULL,
+        NULL,
+        NULL,
+        true,
+        :createdAt,
+        :updatedAt,
+        NULL
+    )
+    RETURNING *
+    """)
+    Mono<User> insertBotUser(
+            String email,
+            String name,
+            String username,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt
+    );
+
+    @Query("""
+    SELECT *
+    FROM users
+    WHERE hidden_from_directory = false
+      AND (
+          :filter IS NULL
+          OR LOWER(email) LIKE LOWER(CONCAT('%', :filter, '%'))
+      )
+    ORDER BY id
+    LIMIT :limit
+    OFFSET :offset
+    """)
+    Flux<User> findAvailableForBot(
+            String filter,
+            int limit,
+            int offset
+    );
+
 }

@@ -31,4 +31,10 @@ public class HydrateUserInfo implements HydrateUserInfoApi {
                 .cast(Jwt.class)
                 .map(jwt -> Long.valueOf(jwt.getSubject()));
     }
+
+    @Override
+    public Mono<String> getCurrentName() {
+        return getCurrentUser()
+                .map(CurrentUserInfo::email);
+    }
 }

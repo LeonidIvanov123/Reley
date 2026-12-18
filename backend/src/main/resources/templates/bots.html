@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Мои боты</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/style.css}">
+
+    <style>
+        .bots-page {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        .bots-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .bots-header h1 {
+            margin: 0;
+        }
+
+        .bot-form {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .bot-form h2 {
+            margin-top: 0;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .form-field {
+            flex: 1;
+        }
+
+        .form-field input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .form-field input.invalid {
+            border-color: #dc3545;
+        }
+
+        .field-hint {
+            color: #777;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .field-error {
+            color: #dc3545;
+            font-size: 12px;
+            margin-top: 5px;
+            min-height: 16px;
+        }
+
+        .bot-card {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 15px;
+        }
+
+        .bot-name {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .bot-username {
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .bot-date {
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .bot-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            border: none;
+            border-radius: 6px;
+            padding: 9px 14px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .button-primary {
+            background: #3978d5;
+            color: white;
+        }
+
+        .button-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .button-secondary {
+            background: #eee;
+            color: #333;
+        }
+
+        .token-box {
+            margin-top: 15px;
+            padding: 12px;
+            background: #f5f7fa;
+            border-radius: 6px;
+        }
+
+        .token-box strong {
+            display: block;
+            margin-bottom: 7px;
+        }
+
+        .token-value {
+            display: block;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #777;
+            padding: 40px 20px;
+        }
+
+        .error-message {
+            color: #dc3545;
+            margin-top: 10px;
+        }
+
+        .success-message {
+            color: #198754;
+            margin-top: 10px;
+        }
+
+        .bot-error {
+            color: #dc3545;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="bots-page">
+
+    <div class="bots-header">
+        <h1>Мои боты</h1>
+
+        <button
+                class="button-secondary"
+                onclick="window.location.href='/profile'">
+            ← Профиль
+        </button>
+    </div>
+
+    <div class="bot-form">
+
+        <h2>Создать бота</h2>
+
+        <div class="form-row">
+
+            <div class="form-field">
+
+                <input
+                        id="botName"
+                        type="text"
+                        placeholder="Название"
+                        maxlength="255">
+
+            </div>
+
+            <div class="form-field">
+
+                <input
+                        id="botUsername"
+                        type="text"
+                        placeholder="Username"
+                        maxlength="50"
+                        autocomplete="off">
+
+                <div class="field-hint">
+                    Только латинские буквы, цифры и _
+                </div>
+
+                <div
+                        id="usernameError"
+                        class="field-error">
+                </div>
+
+            </div>
+
+        </div>
+
+        <button
+                id="createBotButton"
+                class="button-primary"
+                onclick="createBot()">
+            Создать бота
+        </button>
+
+        <div id="createError"
+             class="error-message"></div>
+
+    </div>
+
+    <div id="botsList">
+        <div class="empty-message">
+            Загрузка...
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+    const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
+
+    document.addEventListener(
+        'DOMContentLoaded',
+        loadBots
+    );
+
+    const usernameInput =
+        document.getElementById('botUsername');
+
+    usernameInput.addEventListener(
+        'input',
+        validateUsername
+    );
+
+    function validateUsername() {
+
+        const value = usernameInput.value;
+
+        const errorElement =
+            document.getElementById('usernameError');
+
+        usernameInput.classList.remove('invalid');
+        errorElement.textContent = '';
+
+        if (!value) {
+            return false;
+        }
+
+        if (!USERNAME_PATTERN.test(value)) {
+
+            usernameInput.classList.add('invalid');
+
+            errorElement.textContent =
+                'Username может содержать только латинские буквы, цифры и _';
+
+            return false;
+        }
+
+        return true;
+    }
+
+    async function loadBots() {
+
+        const response =
+            await fetch('/api/my-bots');
+
+        if (!response.ok) {
+
+            const error =
+                await readError(response);
+
+            document.getElementById('botsList').innerHTML =
+                `<div class="empty-message error-message">
+                    ${escapeHtml(error)}
+                </div>`;
+
+            return;
+        }
+
+        const bots =
+            await response.json();
+
+        renderBots(bots);
+    }
+
+    function renderBots(bots) {
+
+        const container =
+            document.getElementById('botsList');
+
+        if (!bots.length) {
+
+            container.innerHTML =
+                '<div class="empty-message">' +
+                'У вас пока нет ботов' +
+                '</div>';
+
+            return;
+        }
+
+        container.innerHTML =
+            bots
+                .map(createBotElement)
+                .join('');
+    }
+
+    function createBotElement(bot) {
+
+        const createdAt =
+            new Date(bot.createdAt)
+                .toLocaleString('ru-RU');
+
+        return `
+            <div
+                class="bot-card"
+                id="bot-${bot.id}">
+
+                <div class="bot-name">
+                    ${escapeHtml(bot.name)}
+                </div>
+
+                <div class="bot-username">
+                    @${escapeHtml(bot.username)}
+                </div>
+
+                <div class="bot-date">
+                    Создан: ${createdAt}
+                </div>
+
+                <div
+                    id="bot-error-${bot.id}"
+                    class="bot-error">
+                </div>
+
+                <div class="bot-actions">
+
+                    <button
+                            class="button-secondary"
+                            onclick="refreshToken(${bot.id})">
+                        Перевыпустить токен
+                    </button>
+
+                    <button
+                            class="button-danger"
+                            onclick="deleteBot(${bot.id})">
+                        Удалить
+                    </button>
+
+                </div>
+
+            </div>
+        `;
+    }
+
+    async function createBot() {
+
+        const name =
+            document.getElementById('botName')
+                .value
+                .trim();
+
+        const username =
+            document.getElementById('botUsername')
+                .value
+                .trim();
+
+        const errorElement =
+            document.getElementById('createError');
+
+        errorElement.textContent = '';
+
+        if (!name || !username) {
+
+            errorElement.textContent =
+                'Заполните название и username';
+
+            return;
+        }
+
+        if (!validateUsername()) {
+            return;
+        }
+
+        const response =
+            await fetch('/api/my-bots', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name,
+                    username
+                })
+            });
+
+        if (!response.ok) {
+
+            const error =
+                await readError(response);
+
+            errorElement.textContent =
+                error;
+
+            return;
+        }
+
+        const bot =
+            await response.json();
+
+        document.getElementById('botName').value = '';
+        document.getElementById('botUsername').value = '';
+
+        renderBotsWithToken(bot);
+    }
+
+    async function refreshToken(botId) {
+
+        clearBotError(botId);
+
+        if (!confirm(
+            'Старый токен перестанет работать. Выпустить новый?'
+        )) {
+            return;
+        }
+
+        const response =
+            await fetch(
+                `/api/my-bots/${botId}/token/refresh`,
+                {
+                    method: 'POST'
+                }
+            );
+
+        if (!response.ok) {
+
+            const error =
+                await readError(response);
+
+            showBotError(
+                botId,
+                error
+            );
+
+            return;
+        }
+
+        const bot =
+            await response.json();
+
+        updateBotWithToken(bot);
+    }
+
+    async function deleteBot(botId) {
+
+        clearBotError(botId);
+
+        if (!confirm(
+            'Удалить бота? Старый токен перестанет работать.'
+        )) {
+            return;
+        }
+
+        const response =
+            await fetch(
+                `/api/my-bots/${botId}`,
+                {
+                    method: 'DELETE'
+                }
+            );
+
+        if (!response.ok) {
+
+            const error =
+                await readError(response);
+
+            showBotError(
+                botId,
+                error
+            );
+
+            return;
+        }
+
+        loadBots();
+    }
+
+    function renderBotsWithToken(bot) {
+
+        loadBots()
+            .then(() => updateBotWithToken(bot));
+    }
+
+    function updateBotWithToken(bot) {
+
+        const card =
+            document.getElementById(
+                `bot-${bot.id}`
+            );
+
+        if (!card || !bot.token) {
+            return;
+        }
+
+        const existingTokenBox =
+            card.querySelector('.token-box');
+
+        if (existingTokenBox) {
+            existingTokenBox.remove();
+        }
+
+        const tokenBox =
+            document.createElement('div');
+
+        tokenBox.className =
+            'token-box';
+
+        tokenBox.innerHTML = `
+            <strong>
+                Токен бота
+            </strong>
+
+            <span class="token-value">
+                ${escapeHtml(bot.token)}
+            </span>
+
+            <button
+                    class="button-secondary"
+                    onclick="copyToken(this)">
+                Копировать
+            </button>
+        `;
+
+        card.appendChild(tokenBox);
+
+        tokenBox.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest'
+        });
+    }
+
+    async function copyToken(button) {
+
+        const token =
+            button
+                .previousElementSibling
+                .textContent
+                .trim();
+
+        await navigator.clipboard.writeText(token);
+
+        const oldText =
+            button.textContent;
+
+        button.textContent =
+            'Скопировано';
+
+        setTimeout(() => {
+            button.textContent =
+                oldText;
+        }, 1500);
+    }
+
+    function showBotError(
+        botId,
+        message
+    ) {
+
+        const errorElement =
+            document.getElementById(
+                `bot-error-${botId}`
+            );
+
+        if (!errorElement) {
+            return;
+        }
+
+        errorElement.textContent =
+            message;
+    }
+
+    function clearBotError(botId) {
+
+        const errorElement =
+            document.getElementById(
+                `bot-error-${botId}`
+            );
+
+        if (errorElement) {
+            errorElement.textContent = '';
+        }
+    }
+
+    async function readError(response) {
+
+        try {
+
+            const data =
+                await response.json();
+
+            if (data.description) {
+                return data.description;
+            }
+
+            if (data.message) {
+                return data.message;
+            }
+
+        } catch (e) {
+            // response is not JSON
+        }
+
+        return 'Произошла ошибка';
+    }
+
+    function escapeHtml(value) {
+
+        return String(value)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll(
+                "'",
+                '&#039;'
+            );
+    }
+
+</script>
+
+</body>
+</html>

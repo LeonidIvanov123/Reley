@@ -1,7 +1,7 @@
 package com.reley.messenger.message.service;
 
 import com.reley.messenger.attachment.dto.AttachmentResponse;
-import com.reley.messenger.dialog.entity.DialogParticipant;
+import com.reley.messenger.configuration.HydrateAuthorityInfo;
 import com.reley.messenger.dialog.repository.DialogParticipantRepository;
 import com.reley.messenger.dialog.service.DialogService;
 import com.reley.messenger.exception.UserNotFoundException;
@@ -12,10 +12,8 @@ import com.reley.messenger.message.dto.SendMessageRequest;
 import com.reley.messenger.message.entity.Message;
 import com.reley.messenger.message.reaction.dto.MessageReactionResponse;
 import com.reley.messenger.message.reaction.service.MessageReactionService;
-import com.reley.messenger.message.repository.MessageAttachmentRepository;
 import com.reley.messenger.message.repository.MessageRepository;
 import com.reley.messenger.user.dto.UserSenderProjection;
-import com.reley.messenger.user.service.HydrateUserInfoApi;
 import com.reley.messenger.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -39,7 +37,7 @@ public class MessageServiceImpl implements MessageService {
 
     private final DialogService dialogService;
     private final MessageRepository messageRepository;
-    private final HydrateUserInfoApi userServiceInfo;
+    private final HydrateAuthorityInfo userServiceInfo;
     private final ApplicationEventPublisher eventPublisher;
     private final MessageReactionService messageReactionService;
     private final DialogParticipantRepository participantRepository;
@@ -296,9 +294,9 @@ public class MessageServiceImpl implements MessageService {
 
     @Override
     public Mono<MessageResponse> deleteMessage(Long dialogId, Long messageId) {
-        return userServiceInfo.getCurrentUser()
-                .flatMap(user ->
-                        messageRepository.markAsDeleteMessage(messageId, dialogId, user.userId(), OffsetDateTime.now()))
+        return userServiceInfo.getCurrentUserId()
+                .flatMap(userId ->
+                        messageRepository.markAsDeleteMessage(messageId, dialogId, userId, OffsetDateTime.now()))
                 .flatMap(count -> messageRepository.findById(messageId))
                 .map(MessageResponse::fromEntity);
     }
@@ -860,8 +858,8 @@ public class MessageServiceImpl implements MessageService {
             Long targetDialogId
     ) {
         return userServiceInfo
-                .getCurrentUser()
-                .flatMap(currentUser ->
+                .getCurrentUserId()
+                .flatMap(currentUserId ->
                         messageRepository
                                 .findByIdAndDialogId(
                                         messageId,
@@ -895,7 +893,7 @@ public class MessageServiceImpl implements MessageService {
                                                                             targetDialogId
                                                                     )
                                                                     .senderId(
-                                                                            currentUser.userId()
+                                                                            currentUserId
                                                                     )
                                                                     .content(
                                                                             originalMessage.getContent()
@@ -915,7 +913,7 @@ public class MessageServiceImpl implements MessageService {
                                 .flatMap(savedMessage ->
                                         enrichMessages(
                                                 targetDialogId,
-                                                currentUser.userId(),
+                                                currentUserId,
                                                 List.of(savedMessage)
                                         )
                                                 .single()

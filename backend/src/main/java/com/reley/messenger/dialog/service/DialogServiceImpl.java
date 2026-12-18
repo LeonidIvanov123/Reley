@@ -1,5 +1,6 @@
 package com.reley.messenger.dialog.service;
 
+import com.reley.messenger.configuration.HydrateAuthorityInfo;
 import com.reley.messenger.dialog.dto.DialogListItem;
 import com.reley.messenger.dialog.dto.DialogResponse;
 import com.reley.messenger.dialog.dto.GroupInviteResponse;
@@ -16,7 +17,6 @@ import com.reley.messenger.exception.UserNotFoundException;
 import com.reley.messenger.message.entity.Message;
 import com.reley.messenger.message.service.MessageReaderService;
 import com.reley.messenger.user.entity.User;
-import com.reley.messenger.user.service.HydrateUserInfoApi;
 import com.reley.messenger.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +38,7 @@ public class DialogServiceImpl implements DialogService {
 
     public static final String FAVORITE_DIALOG = "Избранное";
 
-    private final HydrateUserInfoApi userServiceInfo;
+    private final HydrateAuthorityInfo userServiceInfo;
     private final UserService userService;
     private final DialogRepository dialogRepository;
     private final DialogParticipantRepository participantRepository;
@@ -221,10 +221,10 @@ public class DialogServiceImpl implements DialogService {
     @Override
     public Flux<DialogListItem> getMyDialogs() {
 
-        return userServiceInfo.getCurrentUser()
-                .flatMapMany(user ->
+        return userServiceInfo.getCurrentUserId()
+                .flatMapMany(userId ->
                         dialogRepository
-                                .findAllByUserId(user.userId())
+                                .findAllByUserId(userId)
                                 .flatMap(dialog -> {
 
                                     Mono<Message> lastMessage =
@@ -236,7 +236,7 @@ public class DialogServiceImpl implements DialogService {
                                     Mono<Long> unreadCount =
                                             getUnreadCount(
                                                     dialog.getId(),
-                                                    user.userId()
+                                                    userId
                                             );
 
                                     /*
@@ -302,12 +302,11 @@ public class DialogServiceImpl implements DialogService {
                                             dialog.getDialogName()
                                     )) {
 
-                                        otherUserId =
-                                                user.userId();
+                                        otherUserId = userId;
 
                                     } else if (Objects.equals(
                                             dialog.getOwnerId(),
-                                            user.userId()
+                                            userId
                                     )) {
 
                                         otherUserId =
@@ -571,14 +570,14 @@ public class DialogServiceImpl implements DialogService {
                     /*
                      * Обычный private dialog.
                      */
-                    return userServiceInfo.getCurrentUser()
-                            .flatMap(user -> {
+                    return userServiceInfo.getCurrentUserId()
+                            .flatMap(userId -> {
 
                                 Long otherUserId;
 
                                 if (Objects.equals(
                                         dialog.getOwnerId(),
-                                        user.userId()
+                                        userId
                                 )) {
                                     otherUserId =
                                             dialog.getParticipantId();
