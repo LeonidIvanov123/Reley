@@ -1,7 +1,6 @@
 package com.reley.messenger.bot.webhook.service;
 
 import com.reley.messenger.bot.entity.Bot;
-import com.reley.messenger.bot.service.BotWebhookService;
 import com.reley.messenger.bot.repository.BotRepository;
 import com.reley.messenger.bot.webhook.dto.WebHookMessageEvent;
 import lombok.RequiredArgsConstructor;
@@ -10,12 +9,16 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import java.time.Duration;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class WebHookEventListenerService {
 
+    private final WebHookSender webHookSender;
     private final BotRepository botRepository;
     private final BotWebhookService botWebhookService;
 
@@ -27,25 +30,46 @@ public class WebHookEventListenerService {
         Long senderId = event.message().senderId();
 
         findBotsInDialog(dialogId)
-                .filter(bot -> !bot.getBotUserId().equals(senderId))
+                .filter(bot ->
+                        !bot.getBotUserId().equals(senderId)
+                )
                 .flatMap(bot ->
                         botWebhookService
                                 .getActiveWebhook(bot.getId())
-                                .map(webhook -> {
+                                .flatMap(webhook -> {
 
                                     log.info(
-                                            "Webhook message prepared: botId={}, dialogId={}, url={}",
+                                            "Sending webhook: botId={}, dialogId={}, url={}",
                                             bot.getId(),
                                             dialogId,
                                             webhook.getUrl()
                                     );
 
-                                    return webhook;
+                                    return webHookSender
+                                            .send(webhook.getUrl(), event.message())
+                                            .doOnSuccess(unused ->
+                                                    log.info(
+                                                            "Webhook sent successfully: botId={}, dialogId={}",
+                                                            bot.getId(),
+                                                            dialogId
+                                                    )
+                                            )
+                                            .doOnError(error ->
+                                                    log.error(
+                                                            "Webhook request failed: botId={}, dialogId={}, url={}",
+                                                            bot.getId(),
+                                                            dialogId,
+                                                            webhook.getUrl(),
+                                                            error
+                                                    )
+                                            )
+                                            .onErrorResume(error ->
+                                                    Mono.empty()
+                                            );
                                 })
                 )
                 .subscribe(
-                        webhook -> {
-                            // TODO: отправка HTTP POST
+                        unused -> {
                         },
                         error -> log.error(
                                 "Error processing webhook event: dialogId={}",

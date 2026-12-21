@@ -1,7 +1,7 @@
-package com.reley.messenger.bot.controller;
+package com.reley.messenger.bot.webhook.controller;
 
 import com.reley.messenger.bot.entity.BotWebhook;
-import com.reley.messenger.bot.service.BotWebhookService;
+import com.reley.messenger.bot.webhook.service.BotWebhookService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

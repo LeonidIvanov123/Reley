@@ -1,9 +1,9 @@
-package com.reley.messenger.bot.service;
+package com.reley.messenger.bot.webhook.service;
 
 import com.reley.messenger.bot.entity.Bot;
 import com.reley.messenger.bot.entity.BotWebhook;
 import com.reley.messenger.bot.repository.BotRepository;
-import com.reley.messenger.bot.repository.BotWebhookRepository;
+import com.reley.messenger.bot.webhook.repository.BotWebhookRepository;
 import com.reley.messenger.user.service.HydrateUserInfoApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

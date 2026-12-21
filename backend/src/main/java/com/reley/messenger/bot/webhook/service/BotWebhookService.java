@@ -1,4 +1,4 @@
-package com.reley.messenger.bot.service;
+package com.reley.messenger.bot.webhook.service;
 
 import com.reley.messenger.bot.entity.BotWebhook;
 import reactor.core.publisher.Mono;
