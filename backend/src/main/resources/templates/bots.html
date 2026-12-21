@@ -347,6 +347,126 @@
             font-size: 13px;
         }
 
+        .webhook-delivery {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            font-size: 13px;
+        }
+
+        .webhook-delivery-label {
+            color: #666;
+        }
+
+        .webhook-delivery-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            border: 0;
+            background: transparent;
+            padding: 0;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .webhook-delivery-status:hover {
+            text-decoration: underline;
+        }
+
+        .webhook-delivery-status.success {
+            color: #198754;
+        }
+
+        .webhook-delivery-status.error {
+            color: #dc3545;
+        }
+
+        .webhook-delivery-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .webhook-delivery-status.success .webhook-delivery-dot {
+            background: #198754;
+        }
+
+        .webhook-delivery-status.error .webhook-delivery-dot {
+            background: #dc3545;
+        }
+
+        .webhook-delivery-time {
+            color: #777;
+        }
+
+        .webhook-delivery-never {
+            color: #777;
+        }
+
+        /* Webhook delivery modal */
+
+        .webhook-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.35);
+            z-index: 1000;
+        }
+
+        .webhook-modal.visible {
+            display: flex;
+        }
+
+        .webhook-modal-content {
+            width: 100%;
+            max-width: 430px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+            padding: 22px;
+            box-sizing: border-box;
+        }
+
+        .webhook-modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .webhook-modal-title.success {
+            color: #198754;
+        }
+
+        .webhook-modal-title.error {
+            color: #dc3545;
+        }
+
+        .webhook-modal-message {
+            color: #444;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin-bottom: 18px;
+        }
+
+        .webhook-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .webhook-modal-actions button {
+            min-width: 80px;
+        }
+
         /* Toggle */
 
         .switch {
@@ -432,6 +552,39 @@
 </head>
 
 <body>
+
+<div
+        id="webhook-delivery-modal"
+        class="webhook-modal"
+        onclick="closeWebhookDeliveryModal(event)">
+
+    <div
+            class="webhook-modal-content"
+            onclick="event.stopPropagation()">
+
+        <div
+                id="webhook-modal-title"
+                class="webhook-modal-title">
+        </div>
+
+        <div
+                id="webhook-modal-message"
+                class="webhook-modal-message">
+        </div>
+
+        <div class="webhook-modal-actions">
+
+            <button
+                    class="button-primary"
+                    onclick="closeWebhookDeliveryModal()">
+                OK
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
 
 <div class="bots-page">
 
@@ -1337,6 +1490,8 @@
 
             </div>
 
+            ${renderWebhookDeliveryStatus(webhook)}
+
             <div class="webhook-actions">
 
                 <button
@@ -1358,6 +1513,205 @@
                     class="webhook-error">
             </div>
         `;
+    }
+
+
+    function renderWebhookDeliveryStatus(webhook) {
+
+        if (!webhook.lastDeliveryAt) {
+
+            return `
+                <div class="webhook-delivery">
+
+                    <span class="webhook-delivery-label">
+                        Последняя доставка:
+                    </span>
+
+                    <span class="webhook-delivery-never">
+                        ещё не выполнялась
+                    </span>
+
+                </div>
+            `;
+        }
+
+        const deliveryAt =
+            new Date(webhook.lastDeliveryAt)
+                .toLocaleString('ru-RU');
+
+        if (webhook.lastDeliveryStatus === 'SUCCESS') {
+
+            return `
+                <div class="webhook-delivery">
+
+                    <span class="webhook-delivery-label">
+                        Последняя доставка:
+                    </span>
+
+                    <button
+                            type="button"
+                            class="webhook-delivery-status success"
+                            onclick="showWebhookDeliverySuccess('${escapeJs(webhook.lastDeliveryAt)}')">
+
+                        <span class="webhook-delivery-dot"></span>
+
+                        Success
+
+                    </button>
+
+                    <span class="webhook-delivery-time">
+                        ${escapeHtml(deliveryAt)}
+                    </span>
+
+                </div>
+            `;
+        }
+
+        if (webhook.lastDeliveryStatus === 'ERROR') {
+
+            return `
+                <div class="webhook-delivery">
+
+                    <span class="webhook-delivery-label">
+                        Последняя доставка:
+                    </span>
+
+                    <button
+                            type="button"
+                            class="webhook-delivery-status error"
+                            onclick="showWebhookDeliveryError('${escapeJs(webhook.lastDeliveryError || 'Причина ошибки неизвестна')}')">
+
+                        <span class="webhook-delivery-dot"></span>
+
+                        Error
+
+                    </button>
+
+                    <span class="webhook-delivery-time">
+                        ${escapeHtml(deliveryAt)}
+                    </span>
+
+                </div>
+            `;
+        }
+
+        return `
+            <div class="webhook-delivery">
+
+                <span class="webhook-delivery-label">
+                    Последняя доставка:
+                </span>
+
+                <span class="webhook-delivery-never">
+                    неизвестный статус
+                </span>
+
+                <span class="webhook-delivery-time">
+                    ${escapeHtml(deliveryAt)}
+                </span>
+
+            </div>
+        `;
+    }
+
+
+    function showWebhookDeliverySuccess(deliveryAt) {
+
+        showWebhookDeliveryModal(
+            'Успешно',
+            'Webhook успешно доставлен.\\n\\n' +
+            'Время: ' +
+            new Date(deliveryAt).toLocaleString('ru-RU'),
+            'success'
+        );
+    }
+
+
+    function showWebhookDeliveryError(error) {
+
+        showWebhookDeliveryModal(
+            'Ошибка',
+            error,
+            'error'
+        );
+    }
+
+
+    function showWebhookDeliveryModal(
+        title,
+        message,
+        type
+    ) {
+
+        const modal =
+            document.getElementById(
+                'webhook-delivery-modal'
+            );
+
+        const titleElement =
+            document.getElementById(
+                'webhook-modal-title'
+            );
+
+        const messageElement =
+            document.getElementById(
+                'webhook-modal-message'
+            );
+
+        if (!modal || !titleElement || !messageElement) {
+            return;
+        }
+
+        titleElement.textContent = title;
+        titleElement.className =
+            `webhook-modal-title ${type}`;
+
+        messageElement.textContent = message;
+
+        modal.classList.add('visible');
+    }
+
+
+    function closeWebhookDeliveryModal(event) {
+
+        if (
+            event &&
+            event.target !== event.currentTarget
+        ) {
+            return;
+        }
+
+        const modal =
+            document.getElementById(
+                'webhook-delivery-modal'
+            );
+
+        if (modal) {
+            modal.classList.remove('visible');
+        }
+    }
+
+
+    document.addEventListener(
+        'keydown',
+        event => {
+
+            if (event.key !== 'Escape') {
+                return;
+            }
+
+            closeWebhookDeliveryModal();
+        }
+    );
+
+
+    function escapeJs(value) {
+
+        return String(value)
+            .replaceAll('\\', '\\\\')
+            .replaceAll("'", "\\'")
+            .replaceAll("\n", "\\n")
+            .replaceAll("\r", "\\r");
     }
 
 

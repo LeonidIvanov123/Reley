@@ -46,12 +46,13 @@ public class WebHookEventListenerService {
                                     );
 
                                     return webHookSender
-                                            .send(webhook.getUrl(), event.message())
-                                            .doOnSuccess(unused ->
-                                                    log.info(
-                                                            "Webhook sent successfully: botId={}, dialogId={}",
-                                                            bot.getId(),
-                                                            dialogId
+                                            .send(
+                                                    webhook.getUrl(),
+                                                    event.message()
+                                            )
+                                            .then(
+                                                    botWebhookService.markDeliverySuccess(
+                                                            bot.getId()
                                                     )
                                             )
                                             .doOnError(error ->
@@ -64,7 +65,11 @@ public class WebHookEventListenerService {
                                                     )
                                             )
                                             .onErrorResume(error ->
-                                                    Mono.empty()
+                                                    botWebhookService
+                                                            .markDeliveryError(
+                                                                    bot.getId(),
+                                                                    error
+                                                            )
                                             );
                                 })
                 )

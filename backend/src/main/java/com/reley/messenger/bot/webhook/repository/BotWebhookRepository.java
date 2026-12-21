@@ -1,6 +1,6 @@
 package com.reley.messenger.bot.webhook.repository;
 
-import com.reley.messenger.bot.entity.BotWebhook;
+import com.reley.messenger.bot.webhook.entity.BotWebhook;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import reactor.core.publisher.Mono;
 
