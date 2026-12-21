@@ -31,7 +31,7 @@ public class NotificationSenderService {
 
     private final AtomicBoolean running = new AtomicBoolean(false);
 
-    @Scheduled(fixedDelay = 90_000)
+    @Scheduled(fixedDelay = 90_000, scheduler = "taskScheduler")
     public void sendNotifications() {
 
         if (!running.compareAndSet(false, true)) {

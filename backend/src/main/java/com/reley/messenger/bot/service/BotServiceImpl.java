@@ -6,7 +6,9 @@ import com.reley.messenger.exception.EditBotException;
 import com.reley.messenger.user.repository.UserRepository;
 import com.reley.messenger.user.service.HydrateUserInfoApi;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -32,7 +34,7 @@ public class BotServiceImpl implements BotService {
     public Flux<BotResponse> getMyBots() {
         return userServiceInfo
                 .getCurrentUserId()
-                .flatMapMany(botRepository::findAllByOwnerId)
+                .flatMapMany(botRepository::findAllByOwnerIdAndDeletedAtIsNull)
                 .map(BotResponse::fromBot);
     }
 
@@ -114,8 +116,38 @@ public class BotServiceImpl implements BotService {
 
     @Override
     public Mono<Void> delete(Long botId) {
-        //TODO soft delete
-        return null;
+
+        return userServiceInfo.getCurrentUserId()
+                .flatMap(userId ->
+                        botRepository.findByOwnerIdAndId(userId, botId)
+                )
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResponseStatusException(HttpStatus.NOT_FOUND, "Bot not found")
+                        )
+                )
+                .flatMap(bot -> {
+
+                    OffsetDateTime now = OffsetDateTime.now();
+                    String deletedUsername = "deleted_" + bot.getId() + "_" + bot.getUsername();
+
+                    bot.setDisabled(true);
+                    bot.setDeletedAt(now);
+                    bot.setUsername(deletedUsername);
+
+                    return botRepository.save(bot)
+                            .then(
+                                    userRepository.findById(bot.getBotUserId())
+                            )
+                            .flatMap(user -> {
+
+                                user.setEmail(deletedUsername + "@bot.reley");
+                                user.setUsername(deletedUsername);
+
+                                return userRepository.save(user);
+                            });
+                })
+                .then();
     }
 
     @Override
@@ -197,4 +229,41 @@ public class BotServiceImpl implements BotService {
             throw new EditBotException("Ошибка при создании хэша токена для бота");
         }
     }
+
+    @Override
+    public Mono<Void> disable(Long botId) {
+        return userServiceInfo.getCurrentUserId()
+                .flatMap(userId ->
+                        botRepository.findByOwnerIdAndId(userId, botId)
+                )
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResponseStatusException(HttpStatus.NOT_FOUND, "Bot not found")
+                        )
+                )
+                .flatMap(bot -> {
+                    bot.setDisabled(true);
+                    return botRepository.save(bot);
+                })
+                .then();
+    }
+
+    @Override
+    public Mono<Void> enable(Long botId) {
+        return userServiceInfo.getCurrentUserId()
+                .flatMap(userId ->
+                        botRepository.findByOwnerIdAndId(userId, botId)
+                )
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResponseStatusException(HttpStatus.NOT_FOUND, "Bot not found")
+                        )
+                )
+                .flatMap(bot -> {
+                    bot.setDisabled(false);
+                    return botRepository.save(bot);
+                })
+                .then();
+    }
+
 }
