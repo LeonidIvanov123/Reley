@@ -18,7 +18,7 @@ public interface BotRepository extends ReactiveCrudRepository<Bot, Long> {
 
     Mono<Boolean> existsByUsername(String username);
 
-    Flux<Bot> findAllByOwnerId(Long ownerId);
+    Flux<Bot> findAllByOwnerIdAndDeletedAtIsNull(Long ownerId);
 
     Mono<Bot> findByOwnerIdAndId(Long ownerId, Long botId);
 

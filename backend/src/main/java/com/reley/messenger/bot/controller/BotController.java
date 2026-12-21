@@ -41,6 +41,18 @@ public class BotController {
         return botService.getAvailableBots();
     }
 
+    @PatchMapping("my-bots/{botId}/disable")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public Mono<Void> disable(@PathVariable Long botId) {
+        return botService.disable(botId);
+    }
+
+    @PatchMapping("my-bots/{botId}/enable")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public Mono<Void> enable(@PathVariable Long botId) {
+        return botService.enable(botId);
+    }
+
     @DeleteMapping("my-bots/{botId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Mono<Void> delete(
