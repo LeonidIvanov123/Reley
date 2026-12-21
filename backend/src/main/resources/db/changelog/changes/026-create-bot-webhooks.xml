@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+            http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="026-create-bot-webhooks" author="reley">
+
+        <createTable tableName="bot_webhooks">
+
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+
+            <column name="bot_id" type="BIGINT">
+                <constraints
+                        nullable="false"
+                        unique="true"
+                        foreignKeyName="fk_bot_webhooks_bot"
+                        referencedTableName="bots"
+                        referencedColumnNames="id"
+                        deleteCascade="true"/>
+            </column>
+
+            <column name="url" type="VARCHAR(2048)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="enabled" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"
+                    defaultValueDate="now()">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"
+                    defaultValueDate="now()">
+                <constraints nullable="false"/>
+            </column>
+
+        </createTable>
+
+        <createIndex
+                indexName="idx_bot_webhooks_bot_id"
+                tableName="bot_webhooks">
+
+            <column name="bot_id"/>
+
+        </createIndex>
+
+    </changeSet>
+
+</databaseChangeLog>

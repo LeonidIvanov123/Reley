@@ -32,5 +32,6 @@
     <include file="db/changelog/changes/023-user-session-extend.xml"/>
     <include file="db/changelog/changes/024-add-forwarded-from-message.xml"/>
     <include file="db/changelog/changes/025-create-bots.xml"/>
+    <include file="db/changelog/changes/026-create-bot-webhooks.xml"/>
 
 </databaseChangeLog>

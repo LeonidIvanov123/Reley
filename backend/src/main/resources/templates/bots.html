@@ -144,36 +144,6 @@
             margin-bottom: 15px;
         }
 
-        .token-box {
-            margin-top: 15px;
-            padding: 14px;
-            background: #f5f7fa;
-            border-radius: 6px;
-        }
-
-        .token-box strong {
-            display: block;
-            margin-bottom: 7px;
-        }
-
-        .token-warning {
-            color: #856404;
-            background: #fff3cd;
-            border: 1px solid #ffe69c;
-            border-radius: 6px;
-            padding: 9px 10px;
-            margin-bottom: 10px;
-            font-size: 12px;
-        }
-
-        .token-value {
-            display: block;
-            word-break: break-all;
-            font-family: monospace;
-            font-size: 13px;
-            margin-bottom: 10px;
-        }
-
         .bot-actions {
             display: flex;
             gap: 10px;
@@ -235,7 +205,145 @@
             font-size: 14px;
         }
 
+        /* =========================
+           WEBHOOK
+           ========================= */
+
+        .webhook-box {
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        .webhook-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .webhook-title {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .webhook-description {
+            color: #777;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .webhook-content {
+            margin-top: 14px;
+        }
+
+        .webhook-url-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .webhook-url-input {
+            flex: 1;
+            min-width: 0;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .webhook-url-input.invalid {
+            border-color: #dc3545;
+        }
+
+        .webhook-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .webhook-url {
+            padding: 10px 12px;
+            background: #f5f7fa;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 13px;
+            word-break: break-all;
+        }
+
+        .webhook-status {
+            margin-top: 8px;
+            font-size: 12px;
+        }
+
+        .webhook-status.enabled {
+            color: #198754;
+        }
+
+        .webhook-status.disabled {
+            color: #777;
+        }
+
+        .webhook-error {
+            color: #dc3545;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+        /* Toggle */
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #ccc;
+            transition: .2s;
+            border-radius: 26px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            top: 3px;
+            background-color: white;
+            transition: .2s;
+            border-radius: 50%;
+        }
+
+        .switch input:checked + .slider {
+            background-color: #3978d5;
+        }
+
+        .switch input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        .switch input:disabled + .slider {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
         @media (max-width: 650px) {
+
             .form-row {
                 flex-direction: column;
             }
@@ -251,6 +359,19 @@
             .bot-actions button {
                 width: 100%;
             }
+
+            .webhook-url-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .webhook-url-row button {
+                width: 100%;
+            }
+
+            .webhook-header {
+                align-items: center;
+            }
         }
     </style>
 </head>
@@ -260,6 +381,7 @@
 <div class="bots-page">
 
     <div class="bots-header">
+
         <h1>Мои боты</h1>
 
         <button
@@ -267,6 +389,7 @@
                 onclick="window.location.href='/profile'">
             ← Профиль
         </button>
+
     </div>
 
 
@@ -317,8 +440,10 @@
             Создать бота
         </button>
 
-        <div id="createError"
-             class="error-message"></div>
+        <div
+                id="createError"
+                class="error-message">
+        </div>
 
     </div>
 
@@ -456,6 +581,14 @@
             bots
                 .map(createBotElement)
                 .join('');
+
+        /*
+         * Webhook загружаем отдельно для каждого бота.
+         * Список ботов при этом не блокируется.
+         */
+        bots.forEach(bot => {
+            loadWebhook(bot.id);
+        });
     }
 
 
@@ -556,6 +689,55 @@
                             onclick="deleteBot(${bot.id})">
                         Удалить
                     </button>
+
+                </div>
+
+
+                <!-- WEBHOOK -->
+
+                <div
+                        class="webhook-box"
+                        id="webhook-${bot.id}">
+
+                    <div class="webhook-header">
+
+                        <div>
+
+                            <div class="webhook-title">
+                                Вебхук
+                            </div>
+
+                            <div class="webhook-description">
+                                Получать новые сообщения из чатов, где участвует бот
+                            </div>
+
+                        </div>
+
+                        <label class="switch">
+
+                            <input
+                                    type="checkbox"
+                                    id="webhook-toggle-${bot.id}"
+                                    disabled
+                                    onchange="toggleWebhook(${bot.id}, this.checked)">
+
+                            <span class="slider"></span>
+
+                        </label>
+
+                    </div>
+
+
+                    <div
+                            id="webhook-content-${bot.id}"
+                            class="webhook-content">
+
+                        <div class="empty-message"
+                             style="padding: 20px 0;">
+                            Загрузка...
+                        </div>
+
+                    </div>
 
                 </div>
 
@@ -932,6 +1114,555 @@
             );
         }
     }
+
+
+    /* =========================================================
+       WEBHOOK
+       ========================================================= */
+
+
+    async function loadWebhook(botId) {
+
+        const content =
+            document.getElementById(
+                `webhook-content-${botId}`
+            );
+
+        const toggle =
+            document.getElementById(
+                `webhook-toggle-${botId}`
+            );
+
+        if (!content || !toggle) {
+            return;
+        }
+
+        try {
+
+            const response =
+                await fetch(
+                    `/api/my-bots/${botId}/webhook`
+                );
+
+            /*
+             * Webhook ещё не создан.
+             */
+            if (response.status === 404) {
+
+                renderWebhookNotConfigured(
+                    botId
+                );
+
+                toggle.checked = false;
+                toggle.disabled = false;
+
+                return;
+            }
+
+            if (!response.ok) {
+
+                const error =
+                    await readError(response);
+
+                renderWebhookError(
+                    botId,
+                    error
+                );
+
+                return;
+            }
+
+            const webhook =
+                await response.json();
+
+            renderWebhook(
+                botId,
+                webhook
+            );
+
+        } catch (error) {
+
+            console.error(error);
+
+            renderWebhookError(
+                botId,
+                'Не удалось загрузить вебхук'
+            );
+        }
+    }
+
+
+    function renderWebhookNotConfigured(
+        botId
+    ) {
+
+        const content =
+            document.getElementById(
+                `webhook-content-${botId}`
+            );
+
+        if (!content) {
+            return;
+        }
+
+        content.innerHTML = `
+            <div class="webhook-url-row">
+
+                <input
+                        id="webhook-url-${botId}"
+                        class="webhook-url-input"
+                        type="url"
+                        placeholder="https://example.com/webhook"
+                        maxlength="2048">
+
+                <button
+                        class="button-primary"
+                        onclick="saveWebhook(${botId})">
+                    Подключить
+                </button>
+
+            </div>
+
+            <div
+                    id="webhook-error-${botId}"
+                    class="webhook-error">
+            </div>
+        `;
+    }
+
+
+    function renderWebhook(
+        botId,
+        webhook
+    ) {
+
+        const content =
+            document.getElementById(
+                `webhook-content-${botId}`
+            );
+
+        const toggle =
+            document.getElementById(
+                `webhook-toggle-${botId}`
+            );
+
+        if (!content || !toggle) {
+            return;
+        }
+
+        toggle.checked =
+            webhook.enabled === true;
+
+        toggle.disabled = false;
+
+        content.innerHTML = `
+
+            <div class="webhook-url">
+                ${escapeHtml(webhook.url)}
+            </div>
+
+            <div
+                    class="webhook-status ${
+                        webhook.enabled
+                            ? 'enabled'
+                            : 'disabled'
+                    }">
+
+                ${
+                    webhook.enabled
+                        ? 'Вебхук включён'
+                        : 'Вебхук выключен'
+                }
+
+            </div>
+
+            <div class="webhook-actions">
+
+                <button
+                        class="button-secondary"
+                        onclick="editWebhook(${botId})">
+                    Изменить адрес
+                </button>
+
+                <button
+                        class="button-danger"
+                        onclick="deleteWebhook(${botId})">
+                    Удалить
+                </button>
+
+            </div>
+
+            <div
+                    id="webhook-error-${botId}"
+                    class="webhook-error">
+            </div>
+        `;
+    }
+
+
+    function editWebhook(botId) {
+
+        const content =
+            document.getElementById(
+                `webhook-content-${botId}`
+            );
+
+        if (!content) {
+            return;
+        }
+
+        const currentUrl =
+            content.querySelector(
+                '.webhook-url'
+            )?.textContent.trim();
+
+        content.innerHTML = `
+
+            <div class="webhook-url-row">
+
+                <input
+                        id="webhook-url-${botId}"
+                        class="webhook-url-input"
+                        type="url"
+                        placeholder="https://example.com/webhook"
+                        maxlength="2048"
+                        value="${escapeHtml(currentUrl || '')}">
+
+                <button
+                        class="button-primary"
+                        onclick="saveWebhook(${botId})">
+                    Сохранить
+                </button>
+
+            </div>
+
+            <div class="webhook-actions">
+
+                <button
+                        class="button-secondary"
+                        onclick="loadWebhook(${botId})">
+                    Отмена
+                </button>
+
+            </div>
+
+            <div
+                    id="webhook-error-${botId}"
+                    class="webhook-error">
+            </div>
+        `;
+    }
+
+
+    async function saveWebhook(botId) {
+
+        const input =
+            document.getElementById(
+                `webhook-url-${botId}`
+            );
+
+        if (!input) {
+            return;
+        }
+
+        const url =
+            input.value.trim();
+
+        const errorElement =
+            document.getElementById(
+                `webhook-error-${botId}`
+            );
+
+        input.classList.remove(
+            'invalid'
+        );
+
+        if (errorElement) {
+            errorElement.textContent = '';
+        }
+
+        if (!url) {
+
+            input.classList.add(
+                'invalid'
+            );
+
+            if (errorElement) {
+                errorElement.textContent =
+                    'Укажите адрес вебхука';
+            }
+
+            return;
+        }
+
+        try {
+
+            new URL(url);
+
+        } catch (error) {
+
+            input.classList.add(
+                'invalid'
+            );
+
+            if (errorElement) {
+                errorElement.textContent =
+                    'Некорректный адрес вебхука';
+            }
+
+            return;
+        }
+
+        input.disabled = true;
+
+        try {
+
+            const response =
+                await fetch(
+                    `/api/my-bots/${botId}/webhook`,
+                    {
+                        method: 'PUT',
+
+                        headers: {
+                            'Content-Type':
+                                'application/json'
+                        },
+
+                        body: JSON.stringify({
+                            url
+                        })
+                    }
+                );
+
+            if (!response.ok) {
+
+                const error =
+                    await readError(response);
+
+                if (errorElement) {
+                    errorElement.textContent =
+                        error;
+                }
+
+                input.disabled = false;
+
+                return;
+            }
+
+            const webhook =
+                await response.json();
+
+            renderWebhook(
+                botId,
+                webhook
+            );
+
+        } catch (error) {
+
+            console.error(error);
+
+            if (errorElement) {
+                errorElement.textContent =
+                    'Не удалось сохранить вебхук';
+            }
+
+            input.disabled = false;
+        }
+    }
+
+
+    async function toggleWebhook(
+        botId,
+        enabled
+    ) {
+
+        const toggle =
+            document.getElementById(
+                `webhook-toggle-${botId}`
+            );
+
+        if (!toggle) {
+            return;
+        }
+
+        toggle.disabled = true;
+
+        const action =
+            enabled
+                ? 'enable'
+                : 'disable';
+
+        try {
+
+            const response =
+                await fetch(
+                    `/api/my-bots/${botId}/webhook/${action}`,
+                    {
+                        method: 'PATCH'
+                    }
+                );
+
+            if (!response.ok) {
+
+                const error =
+                    await readError(response);
+
+                showWebhookError(
+                    botId,
+                    error
+                );
+
+                /*
+                 * Возвращаем переключатель
+                 * в предыдущее состояние.
+                 */
+                toggle.checked = !enabled;
+                toggle.disabled = false;
+
+                return;
+            }
+
+            await loadWebhook(
+                botId
+            );
+
+        } catch (error) {
+
+            console.error(error);
+
+            showWebhookError(
+                botId,
+                'Не удалось изменить состояние вебхука'
+            );
+
+            toggle.checked = !enabled;
+            toggle.disabled = false;
+        }
+    }
+
+
+    async function deleteWebhook(botId) {
+
+        if (!confirm(
+            'Удалить вебхук? Бот перестанет получать новые сообщения через него.'
+        )) {
+            return;
+        }
+
+        const toggle =
+            document.getElementById(
+                `webhook-toggle-${botId}`
+            );
+
+        if (toggle) {
+            toggle.disabled = true;
+        }
+
+        try {
+
+            const response =
+                await fetch(
+                    `/api/my-bots/${botId}/webhook`,
+                    {
+                        method: 'DELETE'
+                    }
+                );
+
+            if (!response.ok) {
+
+                const error =
+                    await readError(response);
+
+                showWebhookError(
+                    botId,
+                    error
+                );
+
+                if (toggle) {
+                    toggle.disabled = false;
+                }
+
+                return;
+            }
+
+            if (toggle) {
+                toggle.checked = false;
+            }
+
+            renderWebhookNotConfigured(
+                botId
+            );
+
+            if (toggle) {
+                toggle.disabled = false;
+            }
+
+        } catch (error) {
+
+            console.error(error);
+
+            showWebhookError(
+                botId,
+                'Не удалось удалить вебхук'
+            );
+
+            if (toggle) {
+                toggle.disabled = false;
+            }
+        }
+    }
+
+
+    function showWebhookError(
+        botId,
+        message
+    ) {
+
+        const errorElement =
+            document.getElementById(
+                `webhook-error-${botId}`
+            );
+
+        if (errorElement) {
+            errorElement.textContent =
+                message;
+        }
+    }
+
+
+    function renderWebhookError(
+        botId,
+        message
+    ) {
+
+        const content =
+            document.getElementById(
+                `webhook-content-${botId}`
+            );
+
+        const toggle =
+            document.getElementById(
+                `webhook-toggle-${botId}`
+            );
+
+        if (toggle) {
+            toggle.disabled = true;
+        }
+
+        if (content) {
+
+            content.innerHTML = `
+                <div class="webhook-error">
+                    ${escapeHtml(message)}
+                </div>
+            `;
+        }
+    }
+
+
+    /* =========================================================
+       COMMON
+       ========================================================= */
 
 
     function showBotError(
