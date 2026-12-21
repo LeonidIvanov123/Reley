@@ -206,6 +206,61 @@
         }
 
         /* =========================
+           BOT TOKEN
+           ========================= */
+
+        .token-box {
+            margin-top: 15px;
+            padding: 14px 16px;
+            background: #f5f7fa;
+            border: 1px solid #dfe3e8;
+            border-radius: 8px;
+        }
+
+        .token-box strong {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .token-warning {
+            color: #777;
+            font-size: 12px;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+
+        .token-value {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            background: #fff;
+            border: 1px solid #d9dde3;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            word-break: break-all;
+            overflow-wrap: anywhere;
+        }
+
+        .token-box .button-secondary {
+            margin-top: 0;
+        }
+
+        @media (max-width: 650px) {
+            .token-box {
+                padding: 12px;
+            }
+
+            .token-value {
+                font-size: 12px;
+            }
+        }
+
+        /* =========================
            WEBHOOK
            ========================= */
 
@@ -1068,7 +1123,13 @@
             </button>
         `;
 
-        card.appendChild(tokenBox);
+        const actions = card.querySelector('.bot-actions');
+
+        if (actions) {
+            card.insertBefore(tokenBox, actions);
+        } else {
+            card.appendChild(tokenBox);
+        }
 
         tokenBox.scrollIntoView({
             behavior: 'smooth',
