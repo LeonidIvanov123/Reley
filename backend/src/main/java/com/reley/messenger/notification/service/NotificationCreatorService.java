@@ -16,7 +16,7 @@ public class NotificationCreatorService {
     private final MessageRepository messageRepository;
     private final EmailNotificationService emailNotificationService;
 
-    @Scheduled(fixedDelay = 60_000)
+    @Scheduled(fixedDelay = 60_000, scheduler = "taskScheduler")
     public void createNotifications() {
 
         messageRepository

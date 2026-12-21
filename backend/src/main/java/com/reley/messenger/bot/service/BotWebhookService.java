@@ -14,4 +14,6 @@ public interface BotWebhookService {
     Mono<Void> enable(Long botId);
 
     Mono<Void> delete(Long botId);
+
+    Mono<BotWebhook> getActiveWebhook(Long botId);
 }

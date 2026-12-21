@@ -10,6 +10,19 @@ import java.time.OffsetDateTime;
 
 public interface BotRepository extends ReactiveCrudRepository<Bot, Long> {
 
+    Mono<Bot> findByBotUserId(Long botUserId);
+
+    @Query("""
+        SELECT b.*
+        FROM bots b
+        JOIN dialog_participants dp
+            ON dp.user_id = b.bot_user_id
+        WHERE dp.dialog_id = :dialogId
+          AND b.deleted_at IS NULL
+          AND b.disabled = false
+        """)
+    Flux<Bot> findActiveBotsByDialogId(Long dialogId);
+
     Mono<Bot> findByUsernameAndDeletedAtIsNullAndDisabledFalse(String username);
 
     Mono<Bot> findByTokenHashAndDeletedAtIsNullAndDisabledFalse(String tokenHash);

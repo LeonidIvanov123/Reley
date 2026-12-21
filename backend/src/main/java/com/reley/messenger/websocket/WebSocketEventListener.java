@@ -35,7 +35,7 @@ public class WebSocketEventListener {
     private final MessageReaderService messageReaderService;
     private final ReleyWebSocketService webSocketService;
 
-    @Async
+    @Async("websocketEventExecutor")
     @EventListener
     public void handle(NewMessageDomainEvent event) {
 
@@ -128,7 +128,7 @@ public class WebSocketEventListener {
                 .subscribe();
     }
 
-    @Async
+    @Async("websocketEventExecutor")
     @EventListener
     public void handleMessageEdited(MessageEditedDomainEvent event) {
 
@@ -163,7 +163,7 @@ public class WebSocketEventListener {
                 .subscribe();
     }
 
-    @Async
+    @Async("websocketEventExecutor")
     @EventListener
     public void handleMessageRead(MessageReadDomainEvent event) {
 
@@ -250,7 +250,7 @@ public class WebSocketEventListener {
                 );
     }
 
-    @Async
+    @Async("websocketEventExecutor")
     @EventListener
     public void handleMessageReactionChanged(
             MessageReactionChangedDomainEvent event

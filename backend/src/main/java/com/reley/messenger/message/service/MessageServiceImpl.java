@@ -1,6 +1,7 @@
 package com.reley.messenger.message.service;
 
 import com.reley.messenger.attachment.dto.AttachmentResponse;
+import com.reley.messenger.bot.webhook.dto.WebHookMessageEvent;
 import com.reley.messenger.configuration.HydrateAuthorityInfo;
 import com.reley.messenger.dialog.repository.DialogParticipantRepository;
 import com.reley.messenger.dialog.service.DialogService;
@@ -276,18 +277,24 @@ public class MessageServiceImpl implements MessageService {
                                     enrichReply(response, dialogId)
                             )
                             .flatMap(response ->
-                                    Mono.fromRunnable(() ->
-                                            eventPublisher.publishEvent(
-                                                    NewMessageDomainEvent.fromMessageResponse(
-                                                            response,
-                                                            new MessageResponse.SenderInfo(
-                                                                    response.senderName(),
-                                                                    response.senderEmail()
-                                                            ),
-                                                            response.attachments()
-                                                    )
-                                            )
-                                    ).thenReturn(response)
+                                    Mono.fromRunnable(() -> {
+
+                                        eventPublisher.publishEvent(
+                                                NewMessageDomainEvent.fromMessageResponse(
+                                                        response,
+                                                        new MessageResponse.SenderInfo(
+                                                                response.senderName(),
+                                                                response.senderEmail()
+                                                        ),
+                                                        response.attachments()
+                                                )
+                                        );
+
+                                        eventPublisher.publishEvent(
+                                                new WebHookMessageEvent(response)
+                                        );
+
+                                    }).thenReturn(response)
                             );
                 });
     }

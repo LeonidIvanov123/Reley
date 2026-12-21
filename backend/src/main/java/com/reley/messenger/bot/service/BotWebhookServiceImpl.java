@@ -161,4 +161,11 @@ public class BotWebhookServiceImpl implements BotWebhookService {
                         )
                 );
     }
+
+    public Mono<BotWebhook> getActiveWebhook(Long botId) {
+
+        return botWebhookRepository
+                .findByBotIdAndEnabledTrue(botId);
+    }
+
 }
