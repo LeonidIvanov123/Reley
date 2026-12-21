@@ -19,6 +19,7 @@ public class WebHookSender {
                 .uri(url)
                 .bodyValue(message)
                 .retrieve()
-                .bodyToMono(Void.class);
+                .toBodilessEntity()
+                .then();
     }
 }
