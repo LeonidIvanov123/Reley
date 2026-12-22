@@ -1,4 +1,4 @@
-package com.reley.messenger.bot.entity;
+package com.reley.messenger.bot.webhook.entity;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,4 +32,13 @@ public class BotWebhook {
 
     @Column("updated_at")
     private OffsetDateTime updatedAt;
+
+    @Column("last_delivery_at")
+    private OffsetDateTime lastDeliveryAt;
+
+    @Column("last_delivery_status")
+    private String lastDeliveryStatus;
+
+    @Column("last_delivery_error")
+    private String lastDeliveryError;
 }

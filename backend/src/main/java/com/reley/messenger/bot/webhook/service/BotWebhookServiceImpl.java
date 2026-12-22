@@ -1,7 +1,7 @@
 package com.reley.messenger.bot.webhook.service;
 
 import com.reley.messenger.bot.entity.Bot;
-import com.reley.messenger.bot.entity.BotWebhook;
+import com.reley.messenger.bot.webhook.entity.BotWebhook;
 import com.reley.messenger.bot.repository.BotRepository;
 import com.reley.messenger.bot.webhook.repository.BotWebhookRepository;
 import com.reley.messenger.user.service.HydrateUserInfoApi;
@@ -166,6 +166,41 @@ public class BotWebhookServiceImpl implements BotWebhookService {
 
         return botWebhookRepository
                 .findByBotIdAndEnabledTrue(botId);
+    }
+
+    @Override
+    public Mono<Void> markDeliverySuccess(Long botId) {
+
+        return botWebhookRepository
+                .findByBotId(botId)
+                .flatMap(webhook -> {
+
+                    webhook.setLastDeliveryAt(OffsetDateTime.now());
+                    webhook.setLastDeliveryStatus("SUCCESS");
+                    webhook.setLastDeliveryError(null);
+
+                    return botWebhookRepository.save(webhook);
+                })
+                .then();
+    }
+
+    @Override
+    public Mono<Void> markDeliveryError(
+            Long botId,
+            Throwable error
+    ) {
+
+        return botWebhookRepository
+                .findByBotId(botId)
+                .flatMap(webhook -> {
+
+                    webhook.setLastDeliveryAt(OffsetDateTime.now());
+                    webhook.setLastDeliveryStatus("ERROR");
+                    webhook.setLastDeliveryError(error.getMessage());
+
+                    return botWebhookRepository.save(webhook);
+                })
+                .then();
     }
 
 }
