@@ -68,4 +68,22 @@ public class RegistrationRequestController {
                 })
                 .thenReturn("redirect:/admin/registration-requests");
     }
+
+    @PostMapping("/admin/registration-requests/{id}/reject")
+    public Mono<String> rejectRegistrationRequest(
+            @PathVariable Long id
+    ) {
+        return releyProperties.currentUserIsSuperAdmin()
+                .switchIfEmpty(Mono.error(new AccessDeniedException("Access denied")))
+                .flatMap(isSuperAdmin -> {
+
+                    if (!Boolean.TRUE.equals(isSuperAdmin)) {
+                        return Mono.error(new AccessDeniedException("Access denied"));
+                    }
+
+                    return registrationRequestService.rejectRequest(id);
+                })
+                .thenReturn("redirect:/admin/registration-requests");
+    }
+
 }

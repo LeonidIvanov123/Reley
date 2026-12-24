@@ -201,11 +201,19 @@
                   th:action="@{/admin/registration-requests/{id}/approve(id=${request.id})}"
                   onsubmit="return confirmApproval(this)">
 
-                <button type="submit"
-                        class="btn-primary">
+                <button type="submit" class="btn-primary">
                     Одобрить
                 </button>
 
+            </form>
+
+            <form th:action="@{/admin/registration-requests/{id}/reject(id=${request.id})}"
+                  method="post"
+                  onsubmit="return confirm('Удалить этот запрос на регистрацию?')">
+
+                <button type="submit" class="btn btn-danger">
+                    Удалить
+                </button>
             </form>
 
         </div>

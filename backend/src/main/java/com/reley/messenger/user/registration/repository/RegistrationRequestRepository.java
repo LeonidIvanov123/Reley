@@ -16,4 +16,6 @@ public interface RegistrationRequestRepository
     );
 
     Flux<RegistrationRequest> findAllByStatusOrderByCreatedAtDesc(String status);
+
+    Mono<Long> countByStatus(String status);
 }

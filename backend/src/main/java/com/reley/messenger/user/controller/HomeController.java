@@ -1,8 +1,10 @@
 package com.reley.messenger.user.controller;
 
 import com.reley.messenger.configuration.AppVersion;
+import com.reley.messenger.configuration.ReleyProperties;
 import com.reley.messenger.dialog.service.DialogService;
 import com.reley.messenger.tg.service.TgAuthService;
+import com.reley.messenger.user.registration.service.RegistrationRequestService;
 import com.reley.messenger.user.service.HydrateUserInfoApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -20,7 +22,8 @@ public class HomeController {
     private final DialogService dialogService;
     private final AppVersion appVersion;
     private final Optional<TgAuthService> tgAuthService;
-
+    private final ReleyProperties releyProperties;
+    private final RegistrationRequestService registrationRequestService;
 
     @GetMapping("/")
     public Mono<String> home(Model model) {
@@ -36,10 +39,30 @@ public class HomeController {
                                     .map(TgAuthService::isAuthCurrentUser)
                                     .orElseGet(() -> Mono.just(false));
 
+                    Mono<Void> registrationRequestsCount =
+                            releyProperties.currentUserIsSuperAdmin()
+                                    .defaultIfEmpty(false)
+                                    .flatMap(isSuperAdmin -> {
+
+                                        if (!Boolean.TRUE.equals(isSuperAdmin)) {
+                                            return Mono.empty();
+                                        }
+
+                                        return registrationRequestService.countPendingRequests()
+                                                .doOnNext(count ->
+                                                        model.addAttribute(
+                                                                "pendingRegistrationRequestsCount",
+                                                                count
+                                                        )
+                                                )
+                                                .then();
+                                    });
+
                     return telegramConnected
                             .doOnNext(connected ->
                                     model.addAttribute("telegramConnected", connected)
                             )
+                            .then(registrationRequestsCount)
                             .then(
                                     dialogService.getMyDialogs()
                                             .collectList()

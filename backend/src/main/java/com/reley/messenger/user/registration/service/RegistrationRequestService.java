@@ -10,6 +10,10 @@ public interface RegistrationRequestService {
 
     Mono<Void> approveRequest(Long id);
 
+    Mono<Void> rejectRequest(Long id);
+
     Flux<RegistrationRequest> getPendingRequests();
+
+    Mono<Long> countPendingRequests();
 
 }

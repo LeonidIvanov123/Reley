@@ -15,8 +15,7 @@ import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
-public class RegistrationRequestServiceImpl
-        implements RegistrationRequestService {
+public class RegistrationRequestServiceImpl implements RegistrationRequestService {
 
     private final RegistrationRequestRepository registrationRequestRepository;
     private final EmailRegistrationService emailRegistrationService;
@@ -91,9 +90,35 @@ public class RegistrationRequestServiceImpl
     }
 
     @Override
+    public Mono<Void> rejectRequest(Long id) {
+        return registrationRequestRepository.findById(id)
+                .switchIfEmpty(Mono.error(
+                        new IllegalArgumentException("Registration request not found")
+                ))
+                .flatMap(request -> {
+
+                    if (!RegistrationRequest.STATUS_PENDING.equals(request.getStatus())) {
+                        return Mono.error(
+                                new IllegalStateException("Registration request is not pending")
+                        );
+                    }
+
+                    return registrationRequestRepository.deleteById(request.getId());
+                })
+                .then();
+    }
+
+    @Override
     public Flux<RegistrationRequest> getPendingRequests() {
         return registrationRequestRepository
                 .findAllByStatusOrderByCreatedAtDesc(RegistrationRequest.STATUS_PENDING);
+    }
+
+    @Override
+    public Mono<Long> countPendingRequests() {
+        return registrationRequestRepository.countByStatus(
+                RegistrationRequest.STATUS_PENDING
+        );
     }
 
     private String normalizeEmail(String email) {
