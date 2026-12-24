@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Запросы на регистрацию — Reley</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fa;
+            color: #222;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px 40px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 25px;
+        }
+
+        .subtitle {
+            color: #777;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .counter {
+            flex-shrink: 0;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: #eef0ff;
+            color: #4f63d9;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .request {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .request:last-child {
+            border-bottom: none;
+        }
+
+        .request-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .request-email {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .request-date {
+            margin-top: 5px;
+            color: #777;
+            font-size: 13px;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            flex-shrink: 0;
+            background: #3978d5;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #2f68bd;
+        }
+
+        .empty {
+            padding: 28px 10px;
+            color: #777;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .bottom-actions {
+            margin-top: 20px;
+        }
+
+        a {
+            color: #3978d5;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            .page {
+                margin-top: 20px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .page-header {
+                flex-direction: column;
+            }
+
+            .request {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .btn-primary {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="page">
+
+    <div class="page-header">
+        <div>
+            <h1>Запросы на регистрацию</h1>
+            <div class="subtitle">
+                Пользователи, ожидающие одобрения суперадминистратора.
+                После одобрения на указанный email будет отправлен код подтверждения.
+            </div>
+        </div>
+
+        <div class="counter"
+             th:text="${#lists.size(registrationRequests)} + ' ожидают'">
+            0 ожидают
+        </div>
+    </div>
+
+    <div class="card">
+
+        <div th:if="${#lists.isEmpty(registrationRequests)}"
+             class="empty">
+            Новых запросов на регистрацию нет.
+        </div>
+
+        <div th:each="request : ${registrationRequests}"
+             class="request">
+
+            <div class="request-info">
+                <div class="request-email"
+                     th:text="${request.email}">
+                    user@example.com
+                </div>
+
+                <div class="request-date"
+                     th:text="${#temporals.format(request.createdAt, 'dd.MM.yyyy HH:mm')}">
+                    24.12.2026 12:00
+                </div>
+            </div>
+
+            <form method="post"
+                  th:action="@{/admin/registration-requests/{id}/approve(id=${request.id})}"
+                  onsubmit="return confirmApproval(this)">
+
+                <button type="submit"
+                        class="btn-primary">
+                    Одобрить
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <div class="bottom-actions">
+        <a th:href="@{/}">
+            ← Вернуться к чатам
+        </a>
+    </div>
+
+</div>
+
+<script>
+    function confirmApproval(form) {
+        const email = form.closest('.request')
+            ?.querySelector('.request-email')
+            ?.textContent
+            ?.trim();
+
+        return confirm(
+            `Одобрить запрос на регистрацию для ${email}? На этот адрес будет отправлен код подтверждения.`
+        );
+    }
+</script>
+
+</body>
+</html>

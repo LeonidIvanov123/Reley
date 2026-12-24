@@ -6,6 +6,7 @@ import com.reley.messenger.user.registration.repository.RegistrationRequestRepos
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.OffsetDateTime;
@@ -18,6 +19,7 @@ public class RegistrationRequestServiceImpl
         implements RegistrationRequestService {
 
     private final RegistrationRequestRepository registrationRequestRepository;
+    private final EmailRegistrationService emailRegistrationService;
 
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -63,6 +65,35 @@ public class RegistrationRequestServiceImpl
                                 );
                     });
         });
+    }
+
+    @Override
+    public Mono<Void> approveRequest(Long id) {
+
+        return registrationRequestRepository.findById(id)
+                .switchIfEmpty(Mono.error(
+                        new IllegalArgumentException(
+                                "Registration request not found"
+                        )
+                ))
+                .flatMap(request -> {
+
+                    if (!RegistrationRequest.STATUS_PENDING.equals(request.getStatus())) {
+                        return Mono.error(
+                                new IllegalStateException("Registration request is not pending")
+                        );
+                    }
+
+                    return emailRegistrationService
+                            .sendVerificationCode(request.getEmail())
+                            .then(registrationRequestRepository.delete(request));
+                });
+    }
+
+    @Override
+    public Flux<RegistrationRequest> getPendingRequests() {
+        return registrationRequestRepository
+                .findAllByStatusOrderByCreatedAtDesc(RegistrationRequest.STATUS_PENDING);
     }
 
     private String normalizeEmail(String email) {
