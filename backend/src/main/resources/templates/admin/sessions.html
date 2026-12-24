@@ -366,12 +366,14 @@
 
             <div>
 
-                <h1 class="title">
+                <h1 class="title"
+                    th:text="${isSuperAdmin} ? 'Активные сессии пользователей' : 'Мои сессии'">
                     Активные сессии
                 </h1>
 
-                <div class="subtitle">
-                    Управление активными подключениями пользователей
+                <div class="subtitle"
+                     th:text="${isSuperAdmin} ? 'Управление активными подключениями пользователей' : 'Управление вашими активными подключениями'">
+                    Управление активными подключениями
                 </div>
 
             </div>
@@ -420,7 +422,12 @@
 </div>
 
 
-<script>
+<script th:inline="javascript">
+
+    const isSuperAdmin = /*[[${isSuperAdmin}]]*/ false;
+    const sessionsApi = isSuperAdmin
+            ? '/api/admin/sessions'
+            : '/api/sessions';
 
     const sessionsList =
             document.getElementById('sessions-list');
@@ -522,114 +529,80 @@
         sessionsCount.textContent =
                 `${sessions.length} ${getSessionsWord(sessions.length)}`;
 
-
         if (sessions.length === 0) {
-
             sessionsList.innerHTML = `
                 <div class="empty">
                     Активных сессий нет
                 </div>
             `;
-
             return;
         }
 
-
-        /*
-         * Группируем сессии по пользователю.
-         *
-         * userId является ключом группы.
-         */
+        // Администратор видит сессии, сгруппированные по пользователям.
+        // Обычный пользователь видит только собственный список сессий.
         const users = new Map();
-
 
         sessions.forEach(session => {
 
             const userId = session.userId;
 
             if (!users.has(userId)) {
-
                 users.set(userId, {
                     userId: userId,
                     userName: session.userName,
                     userEmail: session.userEmail,
                     sessions: []
                 });
-
             }
 
             users.get(userId).sessions.push(session);
-
         });
-
 
         users.forEach(user => {
 
-            const userGroup =
-                    document.createElement('div');
+            let sessionTarget = sessionsList;
 
-            userGroup.className = 'user-group';
+            if (isSuperAdmin) {
 
+                const userGroup = document.createElement('div');
+                userGroup.className = 'user-group';
 
-            const userHeader =
-                    document.createElement('div');
+                const userHeader = document.createElement('div');
+                userHeader.className = 'user-group-header';
 
-            userHeader.className = 'user-group-header';
-
-
-            userHeader.innerHTML = `
-
-                <div class="user-info">
-
-                    <div class="user-name">
-                        ${escapeHtml(
-                            user.userName || 'Без имени'
-                        )}
+                userHeader.innerHTML = `
+                    <div class="user-info">
+                        <div class="user-name">
+                            ${escapeHtml(user.userName || 'Без имени')}
+                        </div>
+                        <div class="user-email">
+                            ${escapeHtml(user.userEmail || '')}
+                        </div>
                     </div>
 
-                    <div class="user-email">
-                        ${escapeHtml(
-                            user.userEmail || ''
-                        )}
-                    </div>
+                    <button
+                        type="button"
+                        class="revoke-all-button"
+                        data-user-id="${escapeHtml(user.userId)}">
+                        Завершить все сессии пользователя
+                    </button>
+                `;
 
-                </div>
-
-
-                <button
-                    type="button"
-                    class="revoke-all-button"
-                    data-user-id="${escapeHtml(user.userId)}">
-
-                    Завершить все сессии пользователя
-
-                </button>
-
-            `;
-
-
-            userGroup.appendChild(userHeader);
-
+                userGroup.appendChild(userHeader);
+                sessionsList.appendChild(userGroup);
+                sessionTarget = userGroup;
+            }
 
             user.sessions.forEach(session => {
 
-                const device =
-                        getDeviceName(session.userAgent);
+                const device = getDeviceName(session.userAgent);
+                const browser = getBrowserName(session.userAgent);
 
-                const browser =
-                        getBrowserName(session.userAgent);
-
-
-                const sessionElement =
-                        document.createElement('div');
-
+                const sessionElement = document.createElement('div');
                 sessionElement.className = 'session';
 
-
                 sessionElement.innerHTML = `
-
                     <div class="session-user">
-
                         <div class="user-name">
                             ${escapeHtml(
                                 browser
@@ -637,65 +610,41 @@
                                     : device
                             )}
                         </div>
-
                     </div>
 
-
                     <div class="session-device">
-
                         <div class="device">
                             ${escapeHtml(
                                 session.userAgent || 'Неизвестный браузер'
                             )}
                         </div>
-
                         <div class="ip">
-                            IP: ${escapeHtml(
-                                session.ipAddress || '—'
-                            )}
+                            IP: ${escapeHtml(session.ipAddress || '—')}
                         </div>
-
                     </div>
 
-
                     <div class="session-time">
-
                         <div class="time-label">
                             Последняя активность
                         </div>
-
                         <div>
                             ${formatDate(session.lastUsedAt)}
                         </div>
-
                     </div>
 
-
                     <div class="session-action">
-
                         <button
                             type="button"
                             class="revoke-button"
                             data-session-id="${escapeHtml(session.sessionId)}">
-
                             Завершить
-
                         </button>
-
                     </div>
-
                 `;
 
-
-                userGroup.appendChild(sessionElement);
-
+                sessionTarget.appendChild(sessionElement);
             });
-
-
-            sessionsList.appendChild(userGroup);
-
         });
-
     }
 
 
@@ -743,7 +692,7 @@
 
             const response =
                     await fetch(
-                        `/api/admin/sessions/${sessionId}`,
+                        `${sessionsApi}/${sessionId}`,
                         {
                             method: 'DELETE',
                             credentials: 'same-origin'
@@ -779,6 +728,10 @@
 
 
     async function revokeAllUserSessions(userId) {
+
+        if (!isSuperAdmin) {
+            return;
+        }
 
         if (
             !confirm(
@@ -840,7 +793,7 @@
 
             const response =
                     await fetch(
-                        '/api/admin/sessions',
+                        sessionsApi,
                         {
                             credentials: 'same-origin'
                         }

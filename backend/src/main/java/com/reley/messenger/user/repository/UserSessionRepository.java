@@ -68,4 +68,32 @@ public interface UserSessionRepository extends ReactiveCrudRepository<UserSessio
         """)
     Mono<Integer> updateLastUsedAt(UUID sessionId, OffsetDateTime lastUsedAt);
 
+    @Query("""
+    SELECT
+        s.id AS session_id,
+        s.user_id AS user_id,
+        u.name AS user_name,
+        u.email AS user_email,
+        s.user_agent AS user_agent,
+        s.ip_address AS ip_address,
+        s.created_at AS created_at,
+        s.last_used_at AS last_used_at,
+        s.absolute_expires_at AS absolute_expires_at
+    FROM user_sessions s
+    JOIN users u ON u.id = s.user_id
+    WHERE s.user_id = :userId
+      AND s.revoked_at IS NULL
+      AND s.absolute_expires_at > CURRENT_TIMESTAMP
+      AND EXISTS (
+          SELECT 1
+          FROM refresh_tokens rt
+          WHERE rt.session_id = s.id
+            AND rt.used_at IS NULL
+            AND rt.revoked_at IS NULL
+            AND rt.expires_at > CURRENT_TIMESTAMP
+      )
+    ORDER BY s.last_used_at DESC NULLS LAST
+    """)
+    Flux<AdminSessionResponse> findActiveSessionsByUserId(Long userId);
+
 }

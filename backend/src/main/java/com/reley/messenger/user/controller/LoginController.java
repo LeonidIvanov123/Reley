@@ -122,15 +122,14 @@ public class LoginController {
                 }));
     }
 
-    @GetMapping("/admin/sessions")
-    public Mono<String> adminSessions() {
+    @GetMapping("/sessions")
+    public Mono<String> sessions(Model model) {
+
         return releyProperties.currentUserIsSuperAdmin()
-                .flatMap(isSuperAdmin -> {
-                    if (isSuperAdmin) {
-                        return Mono.just("admin/sessions");
-                    }
-                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
-                });
+                .doOnNext(isSuperAdmin ->
+                        model.addAttribute("isSuperAdmin", isSuperAdmin)
+                )
+                .thenReturn("admin/sessions");
     }
 
 }
