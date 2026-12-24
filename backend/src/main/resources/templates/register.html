@@ -175,9 +175,10 @@
         <!-- ШАГ 1. Ввод email          -->
         <!-- ========================= -->
 
-        <form th:if="${!codeSent && !verified}"
+        <form th:if="${(isOpenedRegistration && !codeSent && !verified)
+                       || (!isOpenedRegistration && !requestSent)}"
               method="post"
-              action="/register/code">
+              th:action="${isOpenedRegistration} ? @{/register/code} : @{/register/request}">
 
             <div class="form-group">
                 <label for="email">
@@ -195,18 +196,33 @@
                         autofocus>
             </div>
 
-            <button type="submit">
-                Получить код
+            <button type="submit"
+                    th:text="${isOpenedRegistration} ? 'Отправить код' : 'Отправить запрос на регистрацию'">
+                Отправить код
             </button>
 
+            <div class="info" th:if="${!isOpenedRegistration}">
+                Регистрация закрыта. После отправки запрос будет передан администратору
+                на рассмотрение. Если запрос одобрят, на вашу почту придёт письмо
+                для создания пароля.
+            </div>
+
         </form>
+
+        <div class="info"
+             th:if="${!isOpenedRegistration && requestSent}">
+            Запрос на регистрацию успешно отправлен.
+            Пожалуйста, ожидайте одобрения администратора.
+            После одобрения на вашу почту придёт письмо
+            с дальнейшими инструкциями.
+        </div>
 
 
         <!-- ========================= -->
         <!-- ШАГ 2. Ввод кода           -->
         <!-- ========================= -->
 
-        <form th:if="${codeSent && !verified}"
+        <form th:if="${isOpenedRegistration && codeSent && !verified}"
               method="post"
               action="/register/verify">
 
@@ -261,7 +277,7 @@
         <!-- ШАГ 3. Создание пароля     -->
         <!-- ========================= -->
 
-        <form th:if="${verified}"
+        <form th:if="${isOpenedRegistration && verified}"
               method="post"
               action="/register/password">
 

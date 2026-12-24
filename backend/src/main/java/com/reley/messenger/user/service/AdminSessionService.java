@@ -14,4 +14,8 @@ public interface AdminSessionService {
 
     Mono<Void> revokeAllSessionByUser(Long userId);
 
+    Flux<AdminSessionResponse> getActiveSessionsByUserId(Long userId);
+
+    Mono<Void> revokeSession(UUID sessionId, Long userId);
+
 }
