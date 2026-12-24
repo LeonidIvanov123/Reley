@@ -1,5 +1,6 @@
 package com.reley.messenger.user.registration.controller;
 
+import com.reley.messenger.configuration.ReleyProperties;
 import com.reley.messenger.exception.PasswordNotMatchException;
 import com.reley.messenger.exception.PasswordResetEmailNotFoundException;
 import com.reley.messenger.exception.PasswordResetPasswordNotMatchException;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import reactor.core.publisher.Mono;
 
 import java.net.URI;
+import java.util.Optional;
 
 @Controller
 @RequiredArgsConstructor
@@ -31,17 +33,23 @@ public class RegistrationController {
 
     private final EmailRegistrationService registrationService;
     private final PasswordResetService passwordResetService;
+    private final ReleyProperties releyProperties;
 
     @GetMapping("/register")
     public Mono<String> register(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) Boolean codeSent,
             @RequestParam(required = false) Boolean verified,
+            @RequestParam(required = false) Boolean requestSent,
             Model model) {
 
         model.addAttribute("email", email);
         model.addAttribute("codeSent", Boolean.TRUE.equals(codeSent));
         model.addAttribute("verified", Boolean.TRUE.equals(verified));
+        model.addAttribute("requestSent", Boolean.TRUE.equals(requestSent));
+
+        model.addAttribute("isOpenedRegistration",
+                Optional.ofNullable(releyProperties.getIsOpenedRegistration()).orElse(Boolean.FALSE));
 
         return Mono.just("register");
     }

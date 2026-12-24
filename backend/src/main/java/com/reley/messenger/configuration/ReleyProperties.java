@@ -16,6 +16,8 @@ public class ReleyProperties {
 
     private String superAdminEmail;
 
+    private Boolean isOpenedRegistration;
+
     public Mono<Boolean> currentUserIsSuperAdmin() {
         return userInfoApi.getCurrentUser()
                 .map(CurrentUserInfo::email)
