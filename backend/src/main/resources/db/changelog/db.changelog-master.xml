@@ -34,6 +34,7 @@
     <include file="db/changelog/changes/025-create-bots.xml"/>
     <include file="db/changelog/changes/026-create-bot-webhooks.xml"/>
     <include file="db/changelog/changes/027-registration-request.xml"/>
+    <include file="db/changelog/changes/028-bot-webhook-subscriptions.xml"/>
 
 
 </databaseChangeLog>
