@@ -3,7 +3,9 @@ package com.reley.messenger.bot.webhook.controller;
 import com.reley.messenger.bot.webhook.WebhookEventType;
 import com.reley.messenger.bot.webhook.dto.UpdateWebhookEventsRequest;
 import com.reley.messenger.bot.webhook.dto.WebhookEventsResponse;
+import com.reley.messenger.bot.webhook.dto.WebhookStatisticsResponse;
 import com.reley.messenger.bot.webhook.entity.BotWebhook;
+import com.reley.messenger.bot.webhook.service.BotWebhookDeliveryService;
 import com.reley.messenger.bot.webhook.service.BotWebhookService;
 import com.reley.messenger.bot.webhook.service.BotWebhookSubscriptionService;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class BotWebhookController {
 
     private final BotWebhookService botWebhookService;
     private final BotWebhookSubscriptionService subscriptionService;
+    private final BotWebhookDeliveryService deliveryService;
 
     @GetMapping
     public Mono<BotWebhook> getWebhook(
@@ -112,6 +115,26 @@ public class BotWebhookController {
                 });
     }
 
+    @GetMapping("/statistics")
+    public Mono<WebhookStatisticsResponse> getStatistics(
+            @PathVariable Long botId
+    ) {
+        return botWebhookService.getWebhook(botId)
+                .flatMap(webhook -> {
+
+                    if (webhook.getId() == null) {
+                        return Mono.just(
+                                new WebhookStatisticsResponse(
+                                        0,
+                                        0,
+                                        List.of()
+                                )
+                        );
+                    }
+
+                    return deliveryService.getStatistics(webhook.getId());
+                });
+    }
 
     public record WebhookRequest(
             String url

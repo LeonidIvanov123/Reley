@@ -490,7 +490,9 @@
 
         .webhook-modal-content {
             width: 100%;
-            max-width: 430px;
+            max-width: 760px;
+            max-height: 85vh;
+            overflow-y: auto;
             background: #fff;
             border-radius: 10px;
             box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
@@ -504,21 +506,128 @@
             margin-bottom: 12px;
         }
 
-        .webhook-modal-title.success {
-            color: #198754;
-        }
-
-        .webhook-modal-title.error {
-            color: #dc3545;
+        .webhook-modal-title {
+            color: #222;
         }
 
         .webhook-modal-message {
             color: #444;
             font-size: 14px;
             line-height: 1.5;
-            white-space: pre-wrap;
-            word-break: break-word;
             margin-bottom: 18px;
+        }
+
+        .webhook-statistics-summary {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .webhook-statistics-counter {
+            flex: 1;
+            min-width: 130px;
+            padding: 12px 14px;
+            border: 1px solid #e1e5ea;
+            border-radius: 8px;
+            background: #f8f9fb;
+        }
+
+        .webhook-statistics-counter-label {
+            display: block;
+            color: #777;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .webhook-statistics-counter-value {
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .webhook-statistics-counter-value.success {
+            color: #198754;
+        }
+
+        .webhook-statistics-counter-value.error {
+            color: #dc3545;
+        }
+
+        .webhook-statistics-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .webhook-statistics-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .webhook-statistics-table th,
+        .webhook-statistics-table td {
+            padding: 10px 9px;
+            border-bottom: 1px solid #e8ebef;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .webhook-statistics-table th {
+            color: #666;
+            font-weight: 600;
+            background: #f8f9fb;
+        }
+
+        .webhook-statistics-table td:first-child {
+            white-space: nowrap;
+        }
+
+        .webhook-statistics-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .webhook-statistics-status.success {
+            color: #198754;
+        }
+
+        .webhook-statistics-status.error {
+            color: #dc3545;
+        }
+
+        .webhook-statistics-status .webhook-delivery-dot {
+            width: 8px;
+            height: 8px;
+            background: currentColor;
+        }
+
+        .webhook-statistics-empty {
+            color: #777;
+            text-align: center;
+            padding: 18px 8px;
+        }
+
+        @media (max-width: 550px) {
+            .webhook-modal {
+                padding: 10px;
+            }
+
+            .webhook-modal-content {
+                padding: 16px;
+                max-height: 90vh;
+            }
+
+            .webhook-statistics-table {
+                font-size: 12px;
+            }
+
+            .webhook-statistics-table th,
+            .webhook-statistics-table td {
+                padding: 8px 6px;
+            }
         }
 
         .webhook-modal-actions {
@@ -1568,7 +1677,7 @@
 
             </div>
 
-            ${renderWebhookDeliveryStatus(webhook)}
+            ${renderWebhookDeliveryStatus(webhook, botId)}
 
             <div class="webhook-actions">
 
@@ -1727,7 +1836,7 @@
     }
 
 
-    function renderWebhookDeliveryStatus(webhook) {
+    function renderWebhookDeliveryStatus(webhook, botId) {
 
         if (!webhook.lastDeliveryAt) {
 
@@ -1762,7 +1871,7 @@
                     <button
                             type="button"
                             class="webhook-delivery-status success"
-                            onclick="showWebhookDeliverySuccess('${escapeJs(webhook.lastDeliveryAt)}')">
+                            onclick="showWebhookStatistics(${botId})">
 
                         <span class="webhook-delivery-dot"></span>
 
@@ -1790,7 +1899,7 @@
                     <button
                             type="button"
                             class="webhook-delivery-status error"
-                            onclick="showWebhookDeliveryError('${escapeJs(webhook.lastDeliveryError || 'Причина ошибки неизвестна')}')">
+                            onclick="showWebhookStatistics(${botId})">
 
                         <span class="webhook-delivery-dot"></span>
 
@@ -1826,25 +1935,116 @@
     }
 
 
-    function showWebhookDeliverySuccess(deliveryAt) {
+    async function showWebhookStatistics(botId) {
 
-        showWebhookDeliveryModal(
-            'Успешно',
-            'Webhook успешно доставлен.\\n\\n' +
-            'Время: ' +
-            new Date(deliveryAt).toLocaleString('ru-RU'),
-            'success'
-        );
+        const modal = document.getElementById('webhook-delivery-modal');
+        const titleElement = document.getElementById('webhook-modal-title');
+        const messageElement = document.getElementById('webhook-modal-message');
+
+        if (!modal || !titleElement || !messageElement) {
+            return;
+        }
+
+        titleElement.textContent = 'Статистика';
+        titleElement.className = 'webhook-modal-title';
+        messageElement.textContent = 'Загрузка статистики...';
+        modal.classList.add('visible');
+
+        try {
+            const response = await fetch(`/api/my-bots/${botId}/webhook/statistics`);
+
+            if (!response.ok) {
+                throw new Error(await readError(response));
+            }
+
+            const statistics = await response.json();
+            renderWebhookStatistics(statistics, messageElement);
+
+        } catch (error) {
+            console.error('Не удалось загрузить статистику webhook:', error);
+            messageElement.textContent =
+                error.message || 'Не удалось загрузить статистику';
+        }
     }
 
 
-    function showWebhookDeliveryError(error) {
+    function renderWebhookStatistics(statistics, container) {
 
-        showWebhookDeliveryModal(
-            'Ошибка',
-            error,
-            'error'
-        );
+        const deliveredCount = Number(statistics.deliveredCount || 0);
+        const failedCount = Number(statistics.failedCount || 0);
+        const deliveries = Array.isArray(statistics.recentDeliveries)
+            ? statistics.recentDeliveries
+            : [];
+
+        const rows = deliveries.length
+            ? deliveries.map(delivery => {
+                const isSuccess = delivery.status === 'SUCCESS';
+                const statusText = isSuccess ? 'Success' : 'Error';
+                const statusClass = isSuccess ? 'success' : 'error';
+                const date = delivery.date
+                    ? new Date(delivery.date).toLocaleString('ru-RU')
+                    : '—';
+                const description = delivery.description
+                    ? escapeHtml(delivery.description)
+                    : '—';
+
+                return `
+                    <tr>
+                        <td>${escapeHtml(date)}</td>
+                        <td>
+                            <span class="webhook-statistics-status ${statusClass}">
+                                <span class="webhook-delivery-dot"></span>
+                                ${statusText}
+                            </span>
+                        </td>
+                        <td>${description}</td>
+                    </tr>
+                `;
+            }).join('')
+            : `
+                <tr>
+                    <td colspan="3" class="webhook-statistics-empty">
+                        Доставок пока нет
+                    </td>
+                </tr>
+            `;
+
+        container.innerHTML = `
+            <div class="webhook-statistics-summary">
+                <div class="webhook-statistics-counter">
+                    <span class="webhook-statistics-counter-label">
+                        Успешно доставлено
+                    </span>
+                    <span class="webhook-statistics-counter-value success">
+                        ${deliveredCount}
+                    </span>
+                </div>
+
+                <div class="webhook-statistics-counter">
+                    <span class="webhook-statistics-counter-label">
+                        Ошибок доставки
+                    </span>
+                    <span class="webhook-statistics-counter-value error">
+                        ${failedCount}
+                    </span>
+                </div>
+            </div>
+
+            <div class="webhook-statistics-table-wrapper">
+                <table class="webhook-statistics-table">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Статус</th>
+                            <th>Описание</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows}
+                    </tbody>
+                </table>
+            </div>
+        `;
     }
 
 
