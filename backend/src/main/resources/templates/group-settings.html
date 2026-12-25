@@ -543,7 +543,7 @@
         <div class="form-group">
 
             <label for="dialogLink">
-                Прямая ссылка
+                Имя для прямой ссылки (group-name)
             </label>
 
             <div class="link-row">
@@ -1794,7 +1794,28 @@ async function deleteGroupAvatar() {
 
         try {
 
-            await navigator.clipboard.writeText(url);
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(url);
+            } else {
+                // Запасной вариант для HTTP и браузеров без Clipboard API.
+                const textarea = document.createElement('textarea');
+                textarea.value = url;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                textarea.style.pointerEvents = 'none';
+
+                document.body.appendChild(textarea);
+                textarea.select();
+                textarea.setSelectionRange(0, textarea.value.length);
+
+                const copied = document.execCommand('copy');
+                document.body.removeChild(textarea);
+
+                if (!copied) {
+                    throw new Error('Браузер не смог скопировать ссылку');
+                }
+            }
 
             message.className = 'success';
             message.textContent =
@@ -1802,7 +1823,7 @@ async function deleteGroupAvatar() {
 
         } catch (error) {
 
-            console.error(error);
+            console.error('Не удалось скопировать ссылку:', error);
 
             message.className = 'error';
             message.textContent =
