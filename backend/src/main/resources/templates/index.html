@@ -698,6 +698,49 @@
                 font-size: 16px;
             }
         }
+        /* Bot badge in search */
+
+    .bot-badge {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 7px;
+        padding: 3px 7px;
+        border-radius: 5px;
+        background: #e8f0ff;
+        color: #3978d5;
+        font-size: 10px;
+        font-weight: 700;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    /* Group badge in dialog list */
+
+    .dialog-title-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .dialog-title-group .dialog-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .group-type {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        margin-left: auto;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #e8f0ff;
+        color: #3978d5;
+        font-size: 10px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
 
     </style>
 </head>
@@ -948,10 +991,18 @@
 
                         <th:block th:if="${dialog.groupChat}">
 
-                            <span class="dialog-name"
-                                  th:text="${dialog.dialogName}">
-                                Java Developers
-                            </span>
+                            <div class="dialog-title dialog-title-group">
+
+                                <span class="dialog-name"
+                                      th:text="${dialog.dialogName}">
+                                    Java Developers
+                                </span>
+
+                                                        <span class="group-type">
+                                    Группа
+                                </span>
+
+                            </div>
 
                         </th:block>
 
@@ -1894,12 +1945,19 @@
                             : user.email;
 
 
+                    const botBadge =
+                        user.isBot
+                            ? '<span class="bot-badge">Бот</span>'
+                            : '';
+
+
                     html +=
                         `<a class="search-result"
                             href="/dialogs/open/${encodeURIComponent(user.userId)}">` +
 
                             `<div class="search-result-title">` +
                                 `${escapeHtml(title)}` +
+                                `${botBadge}` +
                             `</div>` +
 
                             `<div class="search-result-subtitle">` +

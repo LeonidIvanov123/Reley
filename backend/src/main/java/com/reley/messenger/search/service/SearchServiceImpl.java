@@ -1,5 +1,6 @@
 package com.reley.messenger.search.service;
 
+import com.reley.messenger.bot.repository.BotRepository;
 import com.reley.messenger.dialog.entity.Dialog;
 import com.reley.messenger.dialog.repository.DialogRepository;
 import com.reley.messenger.message.entity.Message;
@@ -23,7 +24,7 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class SearchServiceImpl implements SearchService {
 
-    private static final int USERS_LIMIT = 5;
+    private static final int USERS_LIMIT = 15;
     private static final int DIALOGS_LIMIT = 5;
     private static final int MESSAGES_LIMIT = 10;
 
@@ -32,6 +33,7 @@ public class SearchServiceImpl implements SearchService {
     private final UserRepository userRepository;
     private final DialogRepository dialogRepository;
     private final MessageRepository messageRepository;
+    private final BotRepository botRepository;
 
     @Override
     public Mono<SearchResponse> search(String query) {
@@ -58,10 +60,27 @@ public class SearchServiceImpl implements SearchService {
                     Long userId = user.userId();
 
                     Mono<List<SearchUserResponse>> users =
-                            userRepository
-                                    .searchUsers(userId, normalizedQuery, USERS_LIMIT)
-                                    .map(this::toUserResponse)
-                                    .collectList();
+                            Mono.zip(
+                                    userRepository
+                                            .searchUsers(userId, normalizedQuery, USERS_LIMIT)
+                                            .map(this::toUserResponse)
+                                            .collectList(),
+
+                                    botRepository
+                                            .searchBots(normalizedQuery, USERS_LIMIT)
+                                            .collectList()
+                            ).map(tuple -> {
+                                return java.util.stream.Stream.concat(
+                                                tuple.getT1().stream(),
+                                                tuple.getT2().stream()
+                                        )
+                                        .sorted(java.util.Comparator.comparing(
+                                                SearchUserResponse::name,
+                                                String.CASE_INSENSITIVE_ORDER
+                                        ))
+                                        .limit(USERS_LIMIT)
+                                        .toList();
+                            });
 
                     Mono<List<SearchDialogResponse>> dialogs =
                             dialogRepository
@@ -171,7 +190,8 @@ public class SearchServiceImpl implements SearchService {
         return new SearchUserResponse(
                 user.getId(),
                 user.getName(),
-                user.getEmail()
+                user.getEmail(),
+                false
         );
     }
 
