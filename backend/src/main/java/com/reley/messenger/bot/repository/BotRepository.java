@@ -1,6 +1,7 @@
 package com.reley.messenger.bot.repository;
 
 import com.reley.messenger.bot.entity.Bot;
+import com.reley.messenger.search.dto.SearchUserResponse;
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import reactor.core.publisher.Flux;
@@ -76,4 +77,24 @@ public interface BotRepository extends ReactiveCrudRepository<Bot, Long> {
     LIMIT 50
     """)
     Flux<Bot> searchActiveBots(String username);
+
+    @Query("""
+    SELECT
+        b.bot_user_id AS user_id,
+        b.name AS name,
+        u.email AS email,
+        TRUE AS is_bot
+    FROM bots b
+    JOIN users u ON u.id = b.bot_user_id
+    WHERE b.disabled = false
+      AND b.deleted_at IS NULL
+      AND (
+          b.username ILIKE '%' || :query || '%'
+          OR b.name ILIKE '%' || :query || '%'
+      )
+    ORDER BY b.name
+    LIMIT :limit
+    """)
+    Flux<SearchUserResponse> searchBots(String query, int limit);
+
 }

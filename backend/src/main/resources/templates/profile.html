@@ -60,11 +60,75 @@
         }
 
         .card {
+            position: relative;
             background: #fff;
             border: 1px solid #e5e9f0;
             border-radius: 14px;
             padding: 28px;
             box-shadow: 0 4px 16px rgba(30, 50, 80, 0.04);
+        }
+
+        .profile-menu {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            z-index: 10;
+        }
+
+        .profile-menu summary {
+            list-style: none;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            color: #596579;
+            background: #f3f5f8;
+            cursor: pointer;
+            font-size: 25px;
+            line-height: 1;
+            user-select: none;
+        }
+
+        .profile-menu summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .profile-menu summary:hover {
+            background: #e9edf3;
+        }
+
+        .profile-menu[open] summary {
+            background: #e5edfb;
+            color: #3978d5;
+        }
+
+        .profile-menu-list {
+            position: absolute;
+            top: 44px;
+            right: 0;
+            min-width: 210px;
+            padding: 6px;
+            background: #fff;
+            border: 1px solid #e5e9f0;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(30, 50, 80, 0.14);
+        }
+
+        .profile-menu-list a {
+            display: block;
+            padding: 11px 12px;
+            border-radius: 7px;
+            color: #303846;
+            font-size: 14px;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .profile-menu-list a:hover {
+            background: #f2f5fa;
+            color: #3978d5;
         }
 
         .reley-avatar {
@@ -400,6 +464,16 @@
 
         <div th:if="${ownProfile}">
 
+            <details class="profile-menu">
+                <summary aria-label="Дополнительные действия"
+                         title="Дополнительные действия">⋮</summary>
+                <nav class="profile-menu-list" aria-label="Дополнительные действия">
+                    <a href="/bots">Мои боты</a>
+                    <a href="/attachments">Мои файлы</a>
+                    <a href="/profile/tg">Интеграция с Telegram</a>
+                </nav>
+            </details>
+
             <div class="field">
 
                 <div class="field-label">
@@ -512,21 +586,6 @@
                 <a href="/profile/edit"
                    class="button button-primary">
                     Редактировать профиль
-                </a>
-
-                <a href="/profile/tg"
-                   class="button button-secondary">
-                    Интеграция с Telegram
-                </a>
-
-                <a href="/bots"
-                   class="button button-secondary">
-                    Мои боты
-                </a>
-
-                <a href="/attachments"
-                   class="button button-secondary">
-                    Мои файлы
                 </a>
 
                 <form th:action="@{/logout}"
