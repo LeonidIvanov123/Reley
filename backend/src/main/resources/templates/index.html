@@ -778,7 +778,7 @@
                 </span>
 
                 <div class="registration-requests-info"
-                     th:if="${pendingRegistrationRequestsCount != null and pendingRegistrationRequestsCount > 1}">
+                     th:if="${pendingRegistrationRequestsCount != null and pendingRegistrationRequestsCount > 0}">
                     Запросы на регистрацию:
                     <a class="registration-requests-count"
                        th:href="@{/admin/registration-requests}"

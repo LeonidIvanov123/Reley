@@ -1,8 +1,10 @@
 package com.reley.messenger.user.registration.service;
 
+import com.reley.messenger.exception.EmailAlreadyRegisteredException;
 import com.reley.messenger.exception.EmailNotVerifiedException;
 import com.reley.messenger.user.registration.entity.RegistrationRequest;
 import com.reley.messenger.user.registration.repository.RegistrationRequestRepository;
+import com.reley.messenger.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
 
     private final RegistrationRequestRepository registrationRequestRepository;
     private final EmailRegistrationService emailRegistrationService;
+    private final UserRepository userRepository;
 
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -36,33 +39,53 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
                 );
             }
 
-            return registrationRequestRepository
-                    .existsByEmailIgnoreCaseAndStatus(
-                            normalizedEmail,
-                            RegistrationRequest.STATUS_PENDING
+            return userRepository
+                    .findByEmail(normalizedEmail)
+                    .flatMap(user ->
+                            Mono.<Void>error(
+                                    new EmailAlreadyRegisteredException(
+                                            normalizedEmail,
+                                            "Пользователь с таким email уже зарегистрирован."
+                                    )
+                            )
                     )
-                    .flatMap(exists -> {
+                    .switchIfEmpty(
+                            registrationRequestRepository
+                                    .existsByEmailIgnoreCaseAndStatus(
+                                            normalizedEmail,
+                                            RegistrationRequest.STATUS_PENDING
+                                    )
+                                    .flatMap(exists -> {
 
-                        if (exists) {
-                            return Mono.empty();
-                        }
+                                        if (exists) {
+                                            return Mono.error(
+                                                    new EmailAlreadyRegisteredException(
+                                                            normalizedEmail,
+                                                            "Запрос на регистрацию уже был отправлен. Ожидайте одобрения администратором."
+                                                    )
+                                            );
+                                        }
 
-                        RegistrationRequest request =
-                                RegistrationRequest.builder()
-                                        .email(normalizedEmail)
-                                        .status(RegistrationRequest.STATUS_PENDING)
-                                        .createdAt(OffsetDateTime.now())
-                                        .build();
+                                        RegistrationRequest request =
+                                                RegistrationRequest.builder()
+                                                        .email(normalizedEmail)
+                                                        .status(RegistrationRequest.STATUS_PENDING)
+                                                        .createdAt(OffsetDateTime.now())
+                                                        .build();
 
-                        return registrationRequestRepository
-                                .save(request)
-                                .then()
-                                .onErrorMap(
-                                        DataIntegrityViolationException.class,
-                                        error ->
-                                                new EmailNotVerifiedException(email)
-                                );
-                    });
+                                        return registrationRequestRepository
+                                                .save(request)
+                                                .then()
+                                                .onErrorMap(
+                                                        DataIntegrityViolationException.class,
+                                                        error ->
+                                                                new EmailAlreadyRegisteredException(
+                                                                        normalizedEmail,
+                                                                        "Запрос на регистрацию уже был отправлен. Ожидайте одобрения администратора."
+                                                                )
+                                                );
+                                    })
+                    );
         });
     }
 
