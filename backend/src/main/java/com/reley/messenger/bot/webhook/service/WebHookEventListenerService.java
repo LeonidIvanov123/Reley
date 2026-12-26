@@ -2,7 +2,7 @@ package com.reley.messenger.bot.webhook.service;
 
 import com.reley.messenger.bot.entity.Bot;
 import com.reley.messenger.bot.repository.BotRepository;
-import com.reley.messenger.bot.webhook.dto.WebHookMessageEvent;
+import com.reley.messenger.bot.webhook.dto.WebHookEvent;
 import com.reley.messenger.bot.webhook.entity.BotWebhook;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,10 +21,11 @@ public class WebHookEventListenerService {
     private final BotRepository botRepository;
     private final BotWebhookService botWebhookService;
     private final BotWebhookDeliveryService deliveryService;
+    private final BotWebhookSubscriptionService subscriptionService;
 
     @Async("webhookEventExecutor")
     @EventListener
-    public void handle(WebHookMessageEvent event) {
+    public void handle(WebHookEvent event) {
 
         Long dialogId = event.message().dialogId();
         Long senderId = event.message().senderId();
@@ -37,16 +38,42 @@ public class WebHookEventListenerService {
                         botWebhookService
                                 .getActiveWebhook(bot.getId())
                                 .flatMap(webhook ->
-                                        deliver(bot, webhook, event, dialogId)
+                                        deliverIfSubscribed(
+                                                bot,
+                                                webhook,
+                                                event,
+                                                dialogId
+                                        )
                                 )
                 )
                 .subscribe(
                         unused -> {
                         },
                         error -> log.error(
-                                "Error processing webhook event: dialogId={}",
+                                "Error processing webhook event: eventType={}, dialogId={}",
+                                event.eventType(),
                                 dialogId,
                                 error
+                        )
+                );
+    }
+
+    private Mono<Void> deliverIfSubscribed(
+            Bot bot,
+            BotWebhook webhook,
+            WebHookEvent event,
+            Long dialogId
+    ) {
+
+        return subscriptionService
+                .isSubscribed(webhook.getId(), event.eventType())
+                .filter(Boolean::booleanValue)
+                .flatMap(ignored ->
+                        deliver(
+                                bot,
+                                webhook,
+                                event,
+                                dialogId
                         )
                 );
     }
@@ -54,37 +81,50 @@ public class WebHookEventListenerService {
     private Mono<Void> deliver(
             Bot bot,
             BotWebhook webhook,
-            WebHookMessageEvent event,
+            WebHookEvent event,
             Long dialogId
     ) {
 
         log.info(
-                "Sending webhook: botId={}, dialogId={}, url={}",
+                "Sending webhook: botId={}, eventType={}, dialogId={}, url={}",
                 bot.getId(),
+                event.eventType(),
                 dialogId,
                 webhook.getUrl()
         );
 
         return webHookSender
-                .send(webhook.getUrl(), event.message())
+                .send(
+                        webhook.getUrl(),
+                        event.message()
+                )
                 .materialize()
                 .flatMap(signal -> {
 
                     if (signal.isOnError()) {
+
                         Throwable error = signal.getThrowable();
 
                         log.error(
-                                "Webhook request failed: botId={}, dialogId={}, url={}",
+                                "Webhook request failed: botId={}, eventType={}, dialogId={}, url={}",
                                 bot.getId(),
+                                event.eventType(),
                                 dialogId,
                                 webhook.getUrl(),
                                 error
                         );
 
-                        return recordFailure(bot, webhook, error);
+                        return recordFailure(
+                                bot,
+                                webhook,
+                                error
+                        );
                     }
 
-                    return recordSuccess(bot, webhook);
+                    return recordSuccess(
+                            bot,
+                            webhook
+                    );
                 });
     }
 
@@ -104,6 +144,7 @@ public class WebHookEventListenerService {
                             webhook.getId(),
                             error
                     );
+
                     return Mono.empty();
                 });
     }
@@ -137,6 +178,7 @@ public class WebHookEventListenerService {
                             webhook.getId(),
                             saveError
                     );
+
                     return Mono.empty();
                 });
     }
