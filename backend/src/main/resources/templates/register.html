@@ -175,8 +175,7 @@
         <!-- ШАГ 1. Ввод email          -->
         <!-- ========================= -->
 
-        <form th:if="${(isOpenedRegistration && !codeSent && !verified)
-                       || (!isOpenedRegistration && !requestSent)}"
+        <form th:if="${showRegistrationForm}"
               method="post"
               th:action="${isOpenedRegistration} ? @{/register/code} : @{/register/request}">
 
