@@ -56,10 +56,6 @@ public class HomeController {
                                         .countPendingRequests()
                                         .defaultIfEmpty(0L)
                                         .doOnNext(count -> {
-                                            System.out.println(
-                                                    "PENDING REGISTRATION REQUESTS: " + count
-                                            );
-
                                             model.addAttribute(
                                                     "pendingRegistrationRequestsCount",
                                                     count
