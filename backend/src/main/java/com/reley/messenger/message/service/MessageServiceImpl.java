@@ -1,6 +1,8 @@
 package com.reley.messenger.message.service;
 
 import com.reley.messenger.attachment.dto.AttachmentResponse;
+import com.reley.messenger.bot.webhook.WebhookEventType;
+import com.reley.messenger.bot.webhook.dto.WebHookEvent;
 import com.reley.messenger.bot.webhook.dto.WebHookMessageEvent;
 import com.reley.messenger.configuration.HydrateAuthorityInfo;
 import com.reley.messenger.dialog.repository.DialogParticipantRepository;
@@ -291,7 +293,7 @@ public class MessageServiceImpl implements MessageService {
                                         );
 
                                         eventPublisher.publishEvent(
-                                                new WebHookMessageEvent(response)
+                                                new WebHookEvent(WebhookEventType.MESSAGE_CREATED, response)
                                         );
 
                                     }).thenReturn(response)
@@ -356,16 +358,21 @@ public class MessageServiceImpl implements MessageService {
                                         )
                                                 .next()
                                 ) .flatMap(response ->
-                                        Mono.fromRunnable(() ->
-                                                eventPublisher.publishEvent(
-                                                        MessageEditedDomainEvent.builder()
-                                                                .messageId(response.id())
-                                                                .dialogId(response.dialogId())
-                                                                .senderId(response.senderId())
-                                                                .content(response.content())
-                                                                .editedAt(response.editedAt())
-                                                                .build()
-                                                )
+                                        Mono.fromRunnable(() -> {
+                                                    eventPublisher.publishEvent(
+                                                            MessageEditedDomainEvent.builder()
+                                                                    .messageId(response.id())
+                                                                    .dialogId(response.dialogId())
+                                                                    .senderId(response.senderId())
+                                                                    .content(response.content())
+                                                                    .editedAt(response.editedAt())
+                                                                    .build()
+                                                    );
+                                                    eventPublisher.publishEvent(new WebHookEvent(
+                                                            WebhookEventType.MESSAGE_EDITED,
+                                                            response)
+                                                    );
+                                                }
                                         ).thenReturn(response)
                                 )
                 );

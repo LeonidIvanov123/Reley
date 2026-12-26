@@ -43,13 +43,25 @@ public class RegistrationController {
             @RequestParam(required = false) Boolean requestSent,
             Model model) {
 
-        model.addAttribute("email", email);
-        model.addAttribute("codeSent", Boolean.TRUE.equals(codeSent));
-        model.addAttribute("verified", Boolean.TRUE.equals(verified));
-        model.addAttribute("requestSent", Boolean.TRUE.equals(requestSent));
+        boolean openedRegistration = Boolean.TRUE.equals(releyProperties.getIsOpenedRegistration());
 
-        model.addAttribute("isOpenedRegistration",
-                Optional.ofNullable(releyProperties.getIsOpenedRegistration()).orElse(Boolean.FALSE));
+        boolean codeSentValue = Boolean.TRUE.equals(codeSent);
+
+        boolean verifiedValue = Boolean.TRUE.equals(verified);
+
+        boolean requestSentValue = Boolean.TRUE.equals(requestSent);
+
+        model.addAttribute("email", email);
+        model.addAttribute("codeSent", codeSentValue);
+        model.addAttribute("verified", verifiedValue);
+        model.addAttribute("requestSent", requestSentValue);
+        model.addAttribute("isOpenedRegistration", openedRegistration);
+
+        model.addAttribute(
+                "showRegistrationForm",
+                (openedRegistration && !codeSentValue && !verifiedValue)
+                        || (!openedRegistration && !requestSentValue)
+        );
 
         return Mono.just("register");
     }
