@@ -39,35 +39,49 @@ public class HomeController {
                                     .map(TgAuthService::isAuthCurrentUser)
                                     .orElseGet(() -> Mono.just(false));
 
-                    Mono<Void> registrationRequestsCount =
-                            releyProperties.currentUserIsSuperAdmin()
-                                    .defaultIfEmpty(false)
-                                    .flatMap(isSuperAdmin -> {
+                    return releyProperties.currentUserIsSuperAdmin()
+                            .defaultIfEmpty(false)
+                            .flatMap(isSuperAdmin -> {
 
-                                        if (!Boolean.TRUE.equals(isSuperAdmin)) {
-                                            return Mono.empty();
-                                        }
+                                if (!Boolean.TRUE.equals(isSuperAdmin)) {
+                                    model.addAttribute(
+                                            "pendingRegistrationRequestsCount",
+                                            0L
+                                    );
 
-                                        return registrationRequestService.countPendingRequests()
-                                                .doOnNext(count ->
-                                                        model.addAttribute(
-                                                                "pendingRegistrationRequestsCount",
-                                                                count
-                                                        )
-                                                )
-                                                .then();
-                                    });
+                                    return Mono.empty();
+                                }
 
-                    return telegramConnected
-                            .doOnNext(connected ->
-                                    model.addAttribute("telegramConnected", connected)
+                                return registrationRequestService
+                                        .countPendingRequests()
+                                        .defaultIfEmpty(0L)
+                                        .doOnNext(count -> {
+                                            model.addAttribute(
+                                                    "pendingRegistrationRequestsCount",
+                                                    count
+                                            );
+                                        })
+                                        .then();
+                            })
+                            .then(
+                                    telegramConnected
+                                            .defaultIfEmpty(false)
+                                            .doOnNext(connected ->
+                                                    model.addAttribute(
+                                                            "telegramConnected",
+                                                            connected
+                                                    )
+                                            )
                             )
-                            .then(registrationRequestsCount)
                             .then(
                                     dialogService.getMyDialogs()
                                             .collectList()
                                             .doOnNext(dialogs ->
-                                                    model.addAttribute("dialogs", dialogs))
+                                                    model.addAttribute(
+                                                            "dialogs",
+                                                            dialogs
+                                                    )
+                                            )
                             )
                             .thenReturn("index");
                 });

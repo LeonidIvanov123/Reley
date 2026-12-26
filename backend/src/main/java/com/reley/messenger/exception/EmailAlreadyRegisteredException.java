@@ -11,4 +11,12 @@ public class EmailAlreadyRegisteredException extends GlobalException {
                 Map.of("email", email)
         );
     }
+
+    public EmailAlreadyRegisteredException(String email, String message) {
+        super(
+                message,
+                "register",
+                Map.of("email", email)
+        );
+    }
 }

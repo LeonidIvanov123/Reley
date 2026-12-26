@@ -5,6 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <link rel="icon" href="/favicon.ico">
 
     <link rel="manifest" th:href="@{/manifest.webmanifest}">
@@ -164,9 +165,7 @@
             Reley Messenger
         </div>
 
-        <div class="subtitle">
-
-        </div>
+        <div class="subtitle"></div>
 
         <h1>Регистрация</h1>
 
@@ -196,7 +195,9 @@
             </div>
 
             <button type="submit"
-                    th:text="${isOpenedRegistration} ? 'Отправить код' : 'Отправить запрос на регистрацию'">
+                    th:text="${isOpenedRegistration}
+                        ? 'Отправить код'
+                        : 'Отправить запрос на регистрацию'">
                 Отправить код
             </button>
 
@@ -208,12 +209,19 @@
 
         </form>
 
+
+        <!-- ========================= -->
+        <!-- ЗАПРОС ОТПРАВЛЕН          -->
+        <!-- ========================= -->
+
         <div class="info"
-             th:if="${!isOpenedRegistration && requestSent}">
+             th:if="${showRequestSent}">
+
             Запрос на регистрацию успешно отправлен.
             Пожалуйста, ожидайте одобрения администратора.
             После одобрения на вашу почту придёт письмо
             с дальнейшими инструкциями.
+
         </div>
 
 
@@ -221,29 +229,31 @@
         <!-- ШАГ 2. Ввод кода           -->
         <!-- ========================= -->
 
-        <form th:if="${isOpenedRegistration && codeSent && !verified}"
+        <form th:if="${codeSent && !verified}"
               method="post"
               action="/register/verify">
 
             <div class="form-group">
-                <label for="email">
+
+                <label for="verificationEmail">
                     Email
                 </label>
 
                 <input
-                        id="email"
+                        id="verificationEmail"
                         type="email"
                         th:value="${email}"
                         disabled>
 
-                <!-- disabled input не отправляется -->
                 <input
                         type="hidden"
                         name="email"
                         th:value="${email}">
+
             </div>
 
             <div class="form-group">
+
                 <label for="code">
                     Код подтверждения
                 </label>
@@ -257,8 +267,10 @@
                         maxlength="6"
                         placeholder="Введите 6-значный код"
                         autocomplete="one-time-code"
+                        th:value="${code}"
                         required
                         autofocus>
+
             </div>
 
             <button type="submit">
@@ -276,11 +288,12 @@
         <!-- ШАГ 3. Создание пароля     -->
         <!-- ========================= -->
 
-        <form th:if="${isOpenedRegistration && verified}"
+        <form th:if="${verified}"
               method="post"
               action="/register/password">
 
             <div class="form-group">
+
                 <label for="verifiedEmail">
                     Email
                 </label>
@@ -295,9 +308,11 @@
                         type="hidden"
                         name="email"
                         th:value="${email}">
+
             </div>
 
             <div class="form-group">
+
                 <label for="password">
                     Пароль
                 </label>
@@ -309,9 +324,11 @@
                         autocomplete="new-password"
                         required
                         autofocus>
+
             </div>
 
             <div class="form-group">
+
                 <label for="passwordConfirmation">
                     Подтверждение пароля
                 </label>
@@ -322,6 +339,7 @@
                         type="password"
                         autocomplete="new-password"
                         required>
+
             </div>
 
             <button type="submit">

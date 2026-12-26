@@ -38,30 +38,41 @@ public class RegistrationController {
     @GetMapping("/register")
     public Mono<String> register(
             @RequestParam(required = false) String email,
+            @RequestParam(required = false) String code,
             @RequestParam(required = false) Boolean codeSent,
             @RequestParam(required = false) Boolean verified,
             @RequestParam(required = false) Boolean requestSent,
             Model model) {
 
-        boolean openedRegistration = Boolean.TRUE.equals(releyProperties.getIsOpenedRegistration());
+        boolean openedRegistration =
+                Boolean.TRUE.equals(releyProperties.getIsOpenedRegistration());
 
-        boolean codeSentValue = Boolean.TRUE.equals(codeSent);
+        boolean codeSentValue =
+                Boolean.TRUE.equals(codeSent);
 
-        boolean verifiedValue = Boolean.TRUE.equals(verified);
+        boolean verifiedValue =
+                Boolean.TRUE.equals(verified);
 
-        boolean requestSentValue = Boolean.TRUE.equals(requestSent);
+        boolean requestSentValue =
+                Boolean.TRUE.equals(requestSent);
+
+        boolean showRegistrationForm =
+                !codeSentValue && !verifiedValue && !requestSentValue;
+
+        boolean showRequestSent =
+                !openedRegistration
+                        && requestSentValue
+                        && !codeSentValue
+                        && !verifiedValue;
 
         model.addAttribute("email", email);
+        model.addAttribute("code", code);
         model.addAttribute("codeSent", codeSentValue);
         model.addAttribute("verified", verifiedValue);
         model.addAttribute("requestSent", requestSentValue);
         model.addAttribute("isOpenedRegistration", openedRegistration);
-
-        model.addAttribute(
-                "showRegistrationForm",
-                (openedRegistration && !codeSentValue && !verifiedValue)
-                        || (!openedRegistration && !requestSentValue)
-        );
+        model.addAttribute("showRequestSent", showRequestSent);
+        model.addAttribute("showRegistrationForm", showRegistrationForm);
 
         return Mono.just("register");
     }
@@ -89,9 +100,11 @@ public class RegistrationController {
             @RequestParam String email,
             @RequestParam String code) {
 
-        return registrationService
-                .verifyCode(email, code)
-                .thenReturn("redirect:/register?verified=true&email=" + email);
+        return Mono.just(
+                "redirect:/register?codeSent=true"
+                        + "&email=" + email
+                        + "&code=" + code
+        );
     }
 
     @PostMapping("/register/password")
