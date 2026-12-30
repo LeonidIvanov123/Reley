@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
     ).replace(/\/+$/, '');
 
     return {
-        devtools: { apply: 'serve' },
+       // devtools: { apply: 'serve' },
         plugins: [react()],
         server: {
             proxy: {
@@ -20,6 +20,10 @@ export default defineConfig(({ mode }) => {
                 '/api': {
                     target: backendUrl,
                     changeOrigin: true,
+                },
+                '/ws': {
+                    target: 'ws://localhost:8890',
+                    ws: true,
                 },
             },
         },

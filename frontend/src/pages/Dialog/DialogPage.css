@@ -1,0 +1,404 @@
+.dialog-page {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 800px;
+    height: 100vh;
+    margin: 0 auto;
+    background: #f4f6f9;
+    overflow: hidden;
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.06);
+}
+
+.dialog-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    background: #fff;
+    border-bottom: 1px solid #e8ebef;
+}
+
+.dialog-back-button {
+    border: none;
+    background: transparent;
+    font-size: 24px;
+    cursor: pointer;
+    color: #3978d5;
+}
+
+.dialog-header-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #222;
+}
+
+.dialog-messages {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.dialog-message {
+    position: relative;
+    max-width: 70%;
+    padding: 10px 13px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.dialog-message.mine {
+    align-self: flex-end;
+    background: #dceaff;
+    border-bottom-right-radius: 4px;
+}
+
+.dialog-message.theirs {
+    align-self: flex-start;
+    background: #fff;
+    border-bottom-left-radius: 4px;
+}
+
+.dialog-message-author {
+    margin-bottom: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #3978d5;
+}
+
+.dialog-message-content {
+    white-space: pre-wrap;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #222;
+}
+
+.dialog-message-time {
+    margin-top: 5px;
+    text-align: right;
+    font-size: 11px;
+    color: #87909b;
+}
+
+.dialog-empty {
+    margin: auto;
+    color: #89929e;
+    font-size: 14px;
+}
+
+.dialog-send-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    background: #fff;
+    border-top: 1px solid #e8ebef;
+}
+
+.dialog-send-form textarea {
+    flex: 1;
+    resize: none;
+    min-height: 42px;
+    max-height: 120px;
+    padding: 11px 13px;
+    border: 1px solid #dce1e8;
+    border-radius: 10px;
+    outline: none;
+    font: inherit;
+    font-size: 14px;
+}
+
+.dialog-send-form textarea:focus {
+    border-color: #3978d5;
+}
+
+.dialog-send-form button {
+    min-height: 42px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 9px;
+    background: #3978d5;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.dialog-send-form button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.dialog-send-error,
+.dialog-error {
+    padding: 10px 20px;
+    color: #c0392b;
+    font-size: 13px;
+}
+
+.dialog-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    color: #89929e;
+}
+
+/* Панель доступных реакций */
+
+.dialog-reaction-picker {
+    position: absolute;
+    z-index: 20;
+    top: 50%;
+    left: 100%;
+    transform: translateY(-50%);
+
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 3px;
+
+    width: 230px;
+    min-width: 230px;
+    max-width: 230px;
+    box-sizing: border-box;
+    padding: 5px 5px 5px 10px;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+
+    background: #fff;
+    border: 1px solid #e5e9ef;
+    border-radius: 20px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+
+/* Для своих сообщений панель располагается слева */
+
+.dialog-message.mine .dialog-reaction-picker {
+    left: auto;
+    right: 100%;
+    padding: 5px 10px 5px 5px;
+}
+
+/* Показываем панель при наведении */
+
+.dialog-message:hover .dialog-reaction-picker,
+.dialog-message:focus-within .dialog-reaction-picker {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* Кнопки доступных реакций */
+
+.dialog-reaction-option {
+    flex: 0 0 34px;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+
+    font-size: 21px;
+    cursor: pointer;
+}
+
+.dialog-reaction-option:hover {
+    background: #f0f3f8;
+    transform: scale(1.12);
+}
+
+.dialog-reaction-option:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* Установленные реакции */
+
+.dialog-message-reactions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 7px;
+}
+
+.dialog-reaction {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    padding: 3px 8px;
+
+    border: 1px solid #e2e6ed;
+    border-radius: 14px;
+    background: #fff;
+
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.dialog-reaction:hover {
+    background: #f3f6fa;
+}
+
+.dialog-reaction.reacted-by-me {
+    border-color: #3978d5;
+    background: #eaf2ff;
+}
+
+.dialog-reaction-count {
+    color: #687586;
+    font-size: 12px;
+}
+
+.dialog-reaction:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Скрываем полосу прокрутки панели реакций */
+
+.dialog-reaction-picker {
+    scrollbar-width: none;
+}
+
+.dialog-reaction-picker::-webkit-scrollbar {
+    display: none;
+}
+
+.dialog-header-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.dialog-header-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dialog-settings-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+
+    color: #687586;
+    font-size: 22px;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dialog-settings-button:hover {
+    color: #3978d5;
+    background: #f0f3f8;
+}
+.dialog-loading-older {
+    padding: 8px;
+    text-align: center;
+    color: #89929e;
+    font-size: 12px;
+}
+
+.message-attachments {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+    min-width: 0;
+}
+
+.message-attachment {
+    max-width: 100%;
+}
+
+.message-image-link {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.message-image-preview {
+    display: block;
+    max-width: 250px;
+    max-height: 250px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.message-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 180px;
+    max-width: 280px;
+    padding: 9px 11px;
+    border: 1px solid rgba(120, 130, 145, 0.2);
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.45);
+    transition: background 0.15s ease;
+}
+
+.message-file:hover {
+    background: rgba(255, 255, 255, 0.8);
+}
+
+.message-file-icon {
+    flex-shrink: 0;
+    font-size: 23px;
+}
+
+.message-file-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 3px;
+}
+
+.message-file-name {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.message-file-size {
+    font-size: 11px;
+    color: #87909b;
+}
+
+.message-file-download {
+    flex-shrink: 0;
+    font-size: 19px;
+    color: #3978d5;
+}

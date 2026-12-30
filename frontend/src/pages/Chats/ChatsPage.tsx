@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api/axios';
@@ -9,6 +8,11 @@ import type {
     SearchResponse,
 } from '../../types/home';
 import './ChatsPage.css';
+import { useWebSocket } from '../../app/providers/useWebSocket';
+import type {
+    DialogUpdatedEvent,
+    WebSocketEvent,
+} from '../../services/websocket/events';
 
 type Tab = 'chats' | 'telegram';
 
@@ -49,7 +53,6 @@ function formatDate(value: string | null): string {
     });
 }
 
-
 function getBase64Avatar(dialog: DialogListItem): string | null {
     const avatar = dialog.otherParty?.avatar?.trim();
 
@@ -79,13 +82,11 @@ function DialogAvatar({ dialog }: { dialog: DialogListItem }) {
         let cancelled = false;
         let objectUrl: string | null = null;
 
-        // Если Base64 уже есть, API не вызываем.
         if (base64Avatar) {
             setImageSrc(base64Avatar);
             return;
         }
 
-        // Для обычных диалогов без otherParty аватар загружается через API.
         if (dialog.otherParty !== null) {
             setImageSrc(null);
             return;
@@ -157,9 +158,9 @@ function DialogAvatar({ dialog }: { dialog: DialogListItem }) {
     );
 }
 
-
 function ChatsPage() {
     const navigate = useNavigate();
+    const { subscribe } = useWebSocket();
 
     const [home, setHome] = useState<HomeResponse | null>(null);
     const [loading, setLoading] = useState(true);
@@ -181,7 +182,9 @@ function ChatsPage() {
     const loadHome = useCallback(async () => {
         try {
             setError(null);
+
             const response = await api.get<HomeResponse>('/home');
+
             setHome(response.data);
         } catch {
             setError('Не удалось загрузить список диалогов.');
@@ -193,6 +196,80 @@ function ChatsPage() {
     useEffect(() => {
         void loadHome();
     }, [loadHome]);
+
+    useEffect(() => {
+        const unsubscribe = subscribe((message: unknown) => {
+            if (
+                typeof message !== 'object' ||
+                message === null ||
+                !('type' in message)
+            ) {
+                return;
+            }
+
+            const event = message as WebSocketEvent;
+
+            if (event.type !== 'DIALOG_UPDATED') {
+                return;
+            }
+
+            const dialogUpdate =
+                event.payload as DialogUpdatedEvent;
+
+            setHome(currentHome => {
+                if (!currentHome) {
+                    return currentHome;
+                }
+
+                const dialogs = currentHome.dialogs ?? [];
+
+                const dialogExists = dialogs.some(
+                    dialog => dialog.id === dialogUpdate.dialogId,
+                );
+
+                if (!dialogExists) {
+                    return currentHome;
+                }
+
+                const updatedDialogs = dialogs
+                    .map(dialog => {
+                        if (dialog.id !== dialogUpdate.dialogId) {
+                            return dialog;
+                        }
+
+                        return {
+                            ...dialog,
+                            dialogName: dialogUpdate.dialogName,
+                            groupChat: dialogUpdate.groupChat,
+                            lastMessagePreview:
+                                dialogUpdate.lastMessagePreview,
+                            unreadCount:
+                                dialogUpdate.unreadCount,
+                            lastMessageAt:
+                                dialogUpdate.lastMessageAt,
+                        };
+                    })
+                    .sort((a, b) => {
+                        const aTime = a.lastMessageAt
+                            ? new Date(a.lastMessageAt).getTime()
+                            : 0;
+
+                        const bTime = b.lastMessageAt
+                            ? new Date(b.lastMessageAt).getTime()
+                            : 0;
+
+                        return bTime - aTime;
+                    });
+
+                return {
+                    ...currentHome,
+                    dialogs: updatedDialogs,
+                };
+            });
+        });
+
+        return unsubscribe;
+    }, [subscribe]);
 
     useEffect(() => {
         const query = search.trim();
@@ -222,6 +299,7 @@ function ChatsPage() {
                 }
 
                 const data: SearchResponse = await response.json();
+
                 setSearchResults(data);
             } catch (e) {
                 if (e instanceof Error && e.name === 'AbortError') {
@@ -284,27 +362,19 @@ function ChatsPage() {
         };
     }, [activeTab, home?.telegramConnected]);
 
-    useEffect(() => {
-        const handleDialogUpdated = () => {
-            void loadHome();
-        };
-
-        window.addEventListener('reley:dialog-updated', handleDialogUpdated);
-
-        return () => {
-            window.removeEventListener('reley:dialog-updated', handleDialogUpdated);
-        };
-    }, [loadHome]);
-
     const openDialog = (dialogId: number) => {
         navigate(`/dialogs/${dialogId}`);
     };
 
     const openUserChat = async (userId: number) => {
         try {
-            const response = await api.post<number>(`/dialogs/open/${userId}`);
+            const response = await api.post<number>(
+                `/dialogs/open/${userId}`,
+            );
+
             setSearch('');
             setSearchResults(null);
+
             navigate(`/dialogs/${response.data}`);
         } catch {
             setError('Не удалось открыть диалог.');
@@ -325,7 +395,10 @@ function ChatsPage() {
         try {
             setCreatingGroup(true);
 
-            const response = await api.post<number>('/dialogs/groups', { name });
+            const response = await api.post<number>(
+                '/dialogs/groups',
+                { name },
+            );
 
             setShowCreateGroup(false);
             setCreateGroupName('');
@@ -357,10 +430,14 @@ function ChatsPage() {
                 <div className="chats-container">
                     <div className="chats-card">
                         <div className="chats-error">{error}</div>
-                        <button className="primary-button" onClick={() => {
-                            setLoading(true);
-                            void loadHome();
-                        }}>
+
+                        <button
+                            className="primary-button"
+                            onClick={() => {
+                                setLoading(true);
+                                void loadHome();
+                            }}
+                        >
                             Повторить
                         </button>
                     </div>
@@ -382,11 +459,11 @@ function ChatsPage() {
         <div className="chats-page">
             <div className="chats-container">
                 <div className="chats-card">
-
                     <header className="chats-header">
                         <div className="chats-brand">
                             <div className="chats-logo">
                                 Reley Messenger
+
                                 <span className="chats-version">
                                     {home.appVersion}
                                 </span>
@@ -395,7 +472,8 @@ function ChatsPage() {
 
                         <div className="chats-header-right">
                             <div className="chats-user-info">
-                                Вы вошли как: <strong>{home.user.email}</strong>
+                                Вы вошли как:{' '}
+                                <strong>{home.user.email}</strong>
                             </div>
 
                             {home.pendingRegistrationRequestsCount > 0 && (
@@ -403,7 +481,8 @@ function ChatsPage() {
                                     href="/admin/registration-requests"
                                     className="registration-requests"
                                 >
-                                    Заявки: {home.pendingRegistrationRequestsCount}
+                                    Заявки:{' '}
+                                    {home.pendingRegistrationRequestsCount}
                                 </a>
                             )}
 
@@ -422,7 +501,9 @@ function ChatsPage() {
                         <div className="create-menu-wrapper">
                             <button
                                 className="create-dialog-button"
-                                onClick={() => setCreateMenuOpen(value => !value)}
+                                onClick={() =>
+                                    setCreateMenuOpen(value => !value)
+                                }
                                 title="Создать"
                             >
                                 +
@@ -432,21 +513,27 @@ function ChatsPage() {
                                 <>
                                     <div
                                         className="create-menu-overlay"
-                                        onClick={() => setCreateMenuOpen(false)}
+                                        onClick={() =>
+                                            setCreateMenuOpen(false)
+                                        }
                                     />
 
                                     <div className="create-menu">
-                                        <button onClick={() => {
-                                            setCreateMenuOpen(false);
-                                            navigate('/dialogs/new');
-                                        }}>
+                                        <button
+                                            onClick={() => {
+                                                setCreateMenuOpen(false);
+                                                navigate('/dialogs/new');
+                                            }}
+                                        >
                                             Новый диалог
                                         </button>
 
-                                        <button onClick={() => {
-                                            setCreateMenuOpen(false);
-                                            setShowCreateGroup(true);
-                                        }}>
+                                        <button
+                                            onClick={() => {
+                                                setCreateMenuOpen(false);
+                                                setShowCreateGroup(true);
+                                            }}
+                                        >
                                             Создать группу
                                         </button>
                                     </div>
@@ -457,11 +544,14 @@ function ChatsPage() {
 
                     <div className="chats-search">
                         <span className="search-icon">⌕</span>
+
                         <input
                             type="text"
                             placeholder="Поиск"
                             value={search}
-                            onChange={event => setSearch(event.target.value)}
+                            onChange={event =>
+                                setSearch(event.target.value)
+                            }
                         />
 
                         {search && (
@@ -477,7 +567,10 @@ function ChatsPage() {
                     {error && (
                         <div className="chats-inline-error">
                             {error}
-                            <button onClick={() => setError(null)}>×</button>
+
+                            <button onClick={() => setError(null)}>
+                                ×
+                            </button>
                         </div>
                     )}
 
@@ -489,7 +582,9 @@ function ChatsPage() {
                                 type="text"
                                 placeholder="Название группы"
                                 value={createGroupName}
-                                onChange={event => setCreateGroupName(event.target.value)}
+                                onChange={event =>
+                                    setCreateGroupName(event.target.value)
+                                }
                                 maxLength={100}
                                 onKeyDown={event => {
                                     if (event.key === 'Enter') {
@@ -511,10 +606,15 @@ function ChatsPage() {
 
                                 <button
                                     className="primary-button"
-                                    disabled={!createGroupName.trim() || creatingGroup}
+                                    disabled={
+                                        !createGroupName.trim() ||
+                                        creatingGroup
+                                    }
                                     onClick={() => void createGroup()}
                                 >
-                                    {creatingGroup ? 'Создание...' : 'Создать'}
+                                    {creatingGroup
+                                        ? 'Создание...'
+                                        : 'Создать'}
                                 </button>
                             </div>
                         </div>
@@ -523,7 +623,11 @@ function ChatsPage() {
                     {!hasSearch && (
                         <div className="chats-tabs">
                             <button
-                                className={activeTab === 'chats' ? 'active' : ''}
+                                className={
+                                    activeTab === 'chats'
+                                        ? 'active'
+                                        : ''
+                                }
                                 onClick={() => setActiveTab('chats')}
                             >
                                 Мои чаты
@@ -531,8 +635,14 @@ function ChatsPage() {
 
                             {home.telegramConnected && (
                                 <button
-                                    className={activeTab === 'telegram' ? 'active' : ''}
-                                    onClick={() => setActiveTab('telegram')}
+                                    className={
+                                        activeTab === 'telegram'
+                                            ? 'active'
+                                            : ''
+                                    }
+                                    onClick={() =>
+                                        setActiveTab('telegram')
+                                    }
                                 >
                                     Telegram чаты
                                 </button>
@@ -543,7 +653,9 @@ function ChatsPage() {
                     {hasSearch ? (
                         <div className="search-results">
                             {searching && (
-                                <div className="chats-loading">Поиск...</div>
+                                <div className="chats-loading">
+                                    Поиск...
+                                </div>
                             )}
 
                             {!searching && searchResults && (
@@ -556,21 +668,40 @@ function ChatsPage() {
                                                 <button
                                                     className="search-result"
                                                     key={user.userId}
-                                                    onClick={() => void openUserChat(user.userId)}
+                                                    onClick={() =>
+                                                        void openUserChat(
+                                                            user.userId,
+                                                        )
+                                                    }
                                                 >
                                                     <div className="search-avatar">
-                                                        {getInitials(user.name || user.email || '?')}
-                                                    </div>
-
-                                                    <div className="search-result-info">
-                                                        <span>{user.name || user.email}</span>
-                                                        {user.name && user.email && (
-                                                            <small>{user.email}</small>
+                                                        {getInitials(
+                                                            user.name ||
+                                                                user.email ||
+                                                                '?',
                                                         )}
                                                     </div>
 
+                                                    <div className="search-result-info">
+                                                        <span>
+                                                            {user.name ||
+                                                                user.email}
+                                                        </span>
+
+                                                        {user.name &&
+                                                            user.email && (
+                                                                <small>
+                                                                    {
+                                                                        user.email
+                                                                    }
+                                                                </small>
+                                                            )}
+                                                    </div>
+
                                                     {user.isBot && (
-                                                        <span className="bot-label">Бот</span>
+                                                        <span className="bot-label">
+                                                            Бот
+                                                        </span>
                                                     )}
                                                 </button>
                                             ))}
@@ -585,13 +716,23 @@ function ChatsPage() {
                                                 <button
                                                     className="search-result"
                                                     key={dialog.dialogId}
-                                                    onClick={() => openSearchDialog(dialog.dialogId)}
+                                                    onClick={() =>
+                                                        openSearchDialog(
+                                                            dialog.dialogId,
+                                                        )
+                                                    }
                                                 >
                                                     <div className="search-avatar">
-                                                        {dialog.groupChat ? '👥' : '💬'}
+                                                        {dialog.groupChat
+                                                            ? '👥'
+                                                            : '💬'}
                                                     </div>
+
                                                     <div className="search-result-info">
-                                                        <span>{dialog.dialogName || 'Диалог'}</span>
+                                                        <span>
+                                                            {dialog.dialogName ||
+                                                                'Диалог'}
+                                                        </span>
                                                     </div>
                                                 </button>
                                             ))}
@@ -602,23 +743,37 @@ function ChatsPage() {
                                         <section className="search-section">
                                             <h3>Сообщения</h3>
 
-                                            {searchMessages.map((message, index) => (
-                                                <button
-                                                    className="search-result search-message"
-                                                    key={`${message.dialogId}-${index}`}
-                                                    onClick={() => openSearchDialog(message.dialogId)}
-                                                >
-                                                    <div className="search-result-info">
-                                                        <span>
-                                                            {message.dialogName || 'Диалог'}
-                                                        </span>
-                                                        <small>
-                                                            {message.senderName || message.senderEmail}
-                                                        </small>
-                                                        <p>{message.content}</p>
-                                                    </div>
-                                                </button>
-                                            ))}
+                                            {searchMessages.map(
+                                                (message, index) => (
+                                                    <button
+                                                        className="search-result search-message"
+                                                        key={`${message.dialogId}-${index}`}
+                                                        onClick={() =>
+                                                            openSearchDialog(
+                                                                message.dialogId,
+                                                            )
+                                                        }
+                                                    >
+                                                        <div className="search-result-info">
+                                                            <span>
+                                                                {message.dialogName ||
+                                                                    'Диалог'}
+                                                            </span>
+
+                                                            <small>
+                                                                {message.senderName ||
+                                                                    message.senderEmail}
+                                                            </small>
+
+                                                            <p>
+                                                                {
+                                                                    message.content
+                                                                }
+                                                            </p>
+                                                        </div>
+                                                    </button>
+                                                ),
+                                            )}
                                         </section>
                                     )}
 
@@ -643,7 +798,9 @@ function ChatsPage() {
                                     <button
                                         className="dialog-item"
                                         key={dialog.id}
-                                        onClick={() => openDialog(dialog.id)}
+                                        onClick={() =>
+                                            openDialog(dialog.id)
+                                        }
                                     >
                                         <DialogAvatar dialog={dialog} />
 
@@ -654,18 +811,22 @@ function ChatsPage() {
                                                 </span>
 
                                                 <span className="dialog-date">
-                                                    {formatDate(dialog.lastMessageAt)}
+                                                    {formatDate(
+                                                        dialog.lastMessageAt,
+                                                    )}
                                                 </span>
                                             </div>
 
                                             <div className="dialog-bottom-row">
                                                 <span className="dialog-preview">
-                                                    {dialog.lastMessagePreview || 'Нет сообщений'}
+                                                    {dialog.lastMessagePreview ||
+                                                        'Нет сообщений'}
                                                 </span>
 
                                                 {dialog.unreadCount > 0 && (
                                                     <span className="unread-count">
-                                                        {dialog.unreadCount > 99
+                                                        {dialog.unreadCount >
+                                                        99
                                                             ? '99+'
                                                             : dialog.unreadCount}
                                                     </span>
@@ -694,23 +855,29 @@ function ChatsPage() {
                                         href={`/telegram/dialogs/${dialog.chatId}`}
                                     >
                                         <div className="dialog-avatar telegram-avatar">
-                                            {dialog.type === 'PRIVATE' ? '👤' : '👥'}
+                                            {dialog.type === 'PRIVATE'
+                                                ? '👤'
+                                                : '👥'}
                                         </div>
 
                                         <div className="dialog-info">
                                             <div className="dialog-top-row">
                                                 <span className="dialog-name">
-                                                    {dialog.title || 'Telegram'}
+                                                    {dialog.title ||
+                                                        'Telegram'}
                                                 </span>
 
                                                 <span className="dialog-date">
-                                                    {formatDate(dialog.lastMessageAt)}
+                                                    {formatDate(
+                                                        dialog.lastMessageAt,
+                                                    )}
                                                 </span>
                                             </div>
 
                                             <div className="dialog-bottom-row">
                                                 <span className="dialog-preview">
-                                                    {dialog.lastMessage || 'Нет сообщений'}
+                                                    {dialog.lastMessage ||
+                                                        'Нет сообщений'}
                                                 </span>
                                             </div>
                                         </div>

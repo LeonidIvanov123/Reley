@@ -6,6 +6,7 @@ import {
 } from 'react-router-dom';
 
 import { AuthProvider, useAuth } from '../providers/AuthProvider';
+import { WebSocketProvider } from '../providers/WebSocketProvider';
 import ProtectedRoute from './ProtectedRoute';
 
 import LoginPage from '../../pages/Login/LoginPage';
@@ -64,10 +65,12 @@ function AppRoutes() {
 function AppRouter() {
     return (
         <BrowserRouter>
-            <AuthProvider>
+        <AuthProvider>
+            <WebSocketProvider>
                 <AppRoutes />
-            </AuthProvider>
-        </BrowserRouter>
+            </WebSocketProvider>
+        </AuthProvider>
+    </BrowserRouter>
     );
 }
 
