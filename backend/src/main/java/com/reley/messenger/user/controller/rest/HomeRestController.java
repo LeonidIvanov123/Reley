@@ -6,6 +6,7 @@ import com.reley.messenger.dialog.dto.DialogListItem;
 import com.reley.messenger.dialog.service.DialogService;
 import com.reley.messenger.exception.RestApiController;
 import com.reley.messenger.tg.service.TgAuthService;
+import com.reley.messenger.user.dto.CurrentUserInfo;
 import com.reley.messenger.user.registration.service.RegistrationRequestService;
 import com.reley.messenger.user.service.HydrateUserInfoApi;
 import lombok.RequiredArgsConstructor;
@@ -74,11 +75,11 @@ public class HomeRestController {
     }
 
     public record HomeResponse(
-            Object user,
+            CurrentUserInfo user,
             String appVersion,
             Boolean telegramConnected,
             Long pendingRegistrationRequestsCount,
-            List<?> dialogs
+            List<DialogListItem> dialogs
     ) {
     }
 }
