@@ -1,5 +1,6 @@
 package com.reley.messenger.user.controller.rest;
 
+import com.reley.messenger.exception.RestApiController;
 import com.reley.messenger.user.dto.ProfileResponse;
 import com.reley.messenger.user.dto.UpdateProfileRequest;
 import com.reley.messenger.user.dto.UserResponse;
@@ -20,12 +21,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 
-@RestController
-@RequestMapping("/api")
+@RestApiController
+@RequestMapping("/rest-api")
 @RequiredArgsConstructor
 public class ProfileRestController {
 

@@ -4,20 +4,20 @@ import com.reley.messenger.configuration.AppVersion;
 import com.reley.messenger.configuration.ReleyProperties;
 import com.reley.messenger.dialog.dto.DialogListItem;
 import com.reley.messenger.dialog.service.DialogService;
+import com.reley.messenger.exception.RestApiController;
 import com.reley.messenger.tg.service.TgAuthService;
 import com.reley.messenger.user.registration.service.RegistrationRequestService;
 import com.reley.messenger.user.service.HydrateUserInfoApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Optional;
 
-@RestController
-@RequestMapping("/api/home")
+@RestApiController
+@RequestMapping("/rest-api/home")
 @RequiredArgsConstructor
 public class HomeRestController {
 

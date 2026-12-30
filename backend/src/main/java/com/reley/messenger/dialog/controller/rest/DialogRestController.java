@@ -11,6 +11,7 @@ import com.reley.messenger.dialog.dto.GroupSettingsResponse;
 import com.reley.messenger.dialog.dto.UpdateGroupRequest;
 import com.reley.messenger.dialog.service.DialogDeletionService;
 import com.reley.messenger.dialog.service.DialogService;
+import com.reley.messenger.exception.RestApiController;
 import com.reley.messenger.user.dto.UserDirectoryResponse;
 import com.reley.messenger.user.service.HydrateUserInfoApi;
 import com.reley.messenger.user.service.UserService;
@@ -25,14 +26,13 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
 
-@RestController
-@RequestMapping("/api/dialogs")
+@RestApiController
+@RequestMapping("/rest-api/dialogs")
 @RequiredArgsConstructor
 public class DialogRestController {
 
