@@ -6,13 +6,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.web.server.DelegatingServerAuthenticationEntryPoint;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
 import org.springframework.security.web.server.authentication.RedirectServerAuthenticationEntryPoint;
 import org.springframework.security.web.server.util.matcher.PathPatternParserServerWebExchangeMatcher;
+
+import java.util.List;
 
 @Configuration
 @EnableReactiveMethodSecurity
@@ -48,15 +53,30 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    public SecurityWebFilterChain securityWebFilterChain(
+            ServerHttpSecurity http
+    ) {
+
+        DelegatingServerAuthenticationEntryPoint entryPoint =
+                new DelegatingServerAuthenticationEntryPoint(
+                        List.of(
+                                new DelegatingServerAuthenticationEntryPoint.DelegateEntry(
+                                        new PathPatternParserServerWebExchangeMatcher("/rest-api/**"),
+                                        new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)
+                                )
+                        )
+                );
+
+        entryPoint.setDefaultEntryPoint(
+                new RedirectServerAuthenticationEntryPoint("/login")
+        );
+
         http
                 .logout(ServerHttpSecurity.LogoutSpec::disable)
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .exceptionHandling(exceptionHandling ->
                         exceptionHandling
-                                .authenticationEntryPoint(
-                                        new RedirectServerAuthenticationEntryPoint("/login")
-                                )
+                                .authenticationEntryPoint(entryPoint)
                 )
                 .authorizeExchange(exchange -> exchange
                         .pathMatchers(
@@ -66,6 +86,11 @@ public class SecurityConfig {
                                 "/forgot-password",
                                 "/reset-password",
                                 "/auth/refresh",
+
+                                // React REST API
+                                "/rest-api/auth/login",
+                                "/rest-api/registration/**",
+
                                 "/actuator/health",
 
                                 // PWA
@@ -81,7 +106,6 @@ public class SecurityConfig {
                         ).permitAll()
                         .anyExchange().authenticated()
                 )
-
                 .oauth2ResourceServer(oauth2 ->
                         oauth2
                                 .bearerTokenConverter(new CookieBearerTokenAuthenticationConverter())
