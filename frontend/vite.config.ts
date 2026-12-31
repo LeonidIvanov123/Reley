@@ -8,8 +8,10 @@ export default defineConfig(({ mode }) => {
         env.VITE_BACKEND_URL || 'http://localhost:8890'
     ).replace(/\/+$/, '');
 
+    const backendWsUrl = backendUrl.replace(/^http/, 'ws');
+
     return {
-       // devtools: { apply: 'serve' },
+        // devtools: { apply: 'serve' },
         plugins: [react()],
         server: {
             proxy: {
@@ -22,7 +24,7 @@ export default defineConfig(({ mode }) => {
                     changeOrigin: true,
                 },
                 '/ws': {
-                    target: 'ws://localhost:8890',
+                    target: backendWsUrl,
                     ws: true,
                 },
             },
