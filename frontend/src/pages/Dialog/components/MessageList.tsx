@@ -10,6 +10,8 @@ export default function MessageList({
     availableReactions,
     updatingMessages,
     loadingOlder,
+    loadingNewer,
+    highlightedMessageId,
     onReaction,
     onScroll,
     containerRef,
@@ -36,12 +38,30 @@ export default function MessageList({
                     <MessageItem
                         key={message.id}
                         message={message}
-                        ownMessage={message.senderId === currentUserId}
-                        availableReactions={availableReactions}
-                        updating={updatingMessages.has(message.id)}
+                        ownMessage={
+                            message.senderId ===
+                            currentUserId
+                        }
+                        availableReactions={
+                            availableReactions
+                        }
+                        updating={
+                            updatingMessages.has(
+                                message.id,
+                            )
+                        }
                         onReaction={onReaction}
+                        highlightedMessageId={
+                            highlightedMessageId
+                        }
                     />
                 ))
+            )}
+
+            {loadingNewer && (
+                <div className="dialog-loading-newer">
+                    Загрузка сообщений...
+                </div>
             )}
 
             <div ref={endRef} />

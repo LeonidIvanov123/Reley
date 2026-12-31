@@ -18,12 +18,18 @@ export default function MessageItem({
     availableReactions,
     updating,
     onReaction,
+    highlightedMessageId,
 }: MessageItemProps) {
     return (
         <div
             className={`dialog-message ${
                 ownMessage ? 'mine' : 'theirs'
+            } ${
+                message.id === highlightedMessageId
+                    ? 'dialog-message-highlight'
+                    : ''
             }`}
+            data-message-id={message.id}
         >
             {!ownMessage && (
                 <div className="dialog-message-author">
@@ -54,7 +60,9 @@ export default function MessageItem({
 
                 {ownMessage && (
                     <span>
-                        {message.readByOther ? ' ✓✓' : ' ✓'}
+                        {message.readByOther
+                            ? ' ✓✓'
+                            : ' ✓'}
                     </span>
                 )}
             </div>

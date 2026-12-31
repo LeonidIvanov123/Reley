@@ -4,10 +4,17 @@ import type {
     DialogHeaderProps,
 } from '../types/dialog';
 
+interface DialogHeaderExtendedProps extends DialogHeaderProps {
+    searchOpen: boolean;
+    onToggleSearch: () => void;
+}
+
 export default function DialogHeader({
     dialogId,
     dialogInfo,
-}: DialogHeaderProps) {
+    searchOpen,
+    onToggleSearch,
+}: DialogHeaderExtendedProps) {
     return (
         <div className="dialog-header">
             <button
@@ -24,6 +31,18 @@ export default function DialogHeader({
                         'Диалог'}
                 </div>
             </div>
+
+            <button
+                type="button"
+                className={`dialog-search-button ${
+                    searchOpen ? 'active' : ''
+                }`}
+                title="Поиск по сообщениям"
+                aria-label="Поиск по сообщениям"
+                onClick={onToggleSearch}
+            >
+                🔍
+            </button>
 
             {dialogInfo?.isGroupChat && (
                 <Link

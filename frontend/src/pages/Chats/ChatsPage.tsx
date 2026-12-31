@@ -888,7 +888,11 @@ function ChatsPage() {
                     )}
 
                     <footer className="chats-footer">
-                        Reley Messenger · {home.appVersion}
+                        <div>Reley Messenger</div>
+                        <div>backend · {home.appVersion}</div>
+                        <div>
+                            frontend · {import.meta.env.VITE_APP_VERSION}
+                        </div>
                     </footer>
                 </div>
             </div>
