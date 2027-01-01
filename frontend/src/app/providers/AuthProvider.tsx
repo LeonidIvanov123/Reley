@@ -31,30 +31,51 @@ interface AuthContextType {
     loading: boolean;
     error: string | null;
     login: (email: string, password: string) => Promise<void>;
+    logout: () => Promise<void>;
     refreshProfile: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | null>(null);
+const AuthContext =
+    createContext<AuthContextType | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-    const [profile, setProfile] = useState<Profile | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+export function AuthProvider({
+    children,
+}: {
+    children: ReactNode;
+}) {
+    const [profile, setProfile] =
+        useState<Profile | null>(null);
+
+    const [loading, setLoading] =
+        useState(true);
+
+    const [error, setError] =
+        useState<string | null>(null);
 
     const refreshProfile = useCallback(async () => {
         setLoading(true);
         setError(null);
 
         try {
-            const response = await api.get<Profile>('/profile');
+            const response =
+                await api.get<Profile>(
+                    '/profile',
+                );
+
             setProfile(response.data);
         } catch (err) {
             setProfile(null);
 
-            if (axios.isAxiosError(err) && err.response?.status === 401) {
+            if (
+                axios.isAxiosError(err) &&
+                err.response?.status === 401
+            ) {
                 // Пользователь не авторизован.
             } else {
-                setError('Не удалось подключиться к серверу.');
+                setError(
+                    'Не удалось подключиться к серверу.',
+                );
+
                 throw err;
             }
         } finally {
@@ -62,16 +83,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
-    const login = useCallback(async (email: string, password: string) => {
-        setError(null);
+    const login = useCallback(
+        async (
+            email: string,
+            password: string,
+        ) => {
+            setError(null);
 
-        await api.post('/auth/login', { email, password });
+            await api.post(
+                '/auth/login',
+                {
+                    email,
+                    password,
+                },
+            );
 
-        // Backend установил HttpOnly cookies.
-        // Получаем профиль уже с новой авторизацией.
-        const response = await api.get<Profile>('/profile');
-        setProfile(response.data);
-    }, []);
+            // Backend установил HttpOnly cookies.
+            // Получаем профиль уже с новой авторизацией.
+            const response =
+                await api.get<Profile>(
+                    '/profile',
+                );
+
+            setProfile(response.data);
+        },
+        [],
+    );
+
+    const logout = useCallback(
+        async () => {
+            setError(null);
+
+            try {
+                await api.post(
+                    '/auth/logout',
+                );
+            } finally {
+                // Независимо от результата запроса
+                // локальное состояние авторизации
+                // должно быть очищено.
+                setProfile(null);
+            }
+        },
+        [],
+    );
 
     useEffect(() => {
         void refreshProfile().catch(() => {
@@ -86,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 loading,
                 error,
                 login,
+                logout,
                 refreshProfile,
             }}
         >
@@ -95,10 +151,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export function useAuth() {
-    const context = useContext(AuthContext);
+    const context =
+        useContext(AuthContext);
 
     if (!context) {
-        throw new Error('useAuth должен использоваться внутри AuthProvider');
+        throw new Error(
+            'useAuth должен использоваться внутри AuthProvider',
+        );
     }
 
     return context;

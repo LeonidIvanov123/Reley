@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
+import java.util.Optional;
 
 @RestControllerAdvice(annotations = RestApiController.class)
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -43,7 +44,8 @@ public class GlobalRestExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
-                        "message", "Внутренняя ошибка сервера"
+                        "message", "Внутренняя ошибка сервера",
+                        "cause", Optional.ofNullable(exception).map(Throwable::getMessage).orElse("")
                 ));
     }
 }
