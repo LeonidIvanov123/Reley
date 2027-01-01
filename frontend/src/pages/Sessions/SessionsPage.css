@@ -1,0 +1,348 @@
+.sessions-page {
+    min-height: 100vh;
+    background: #f5f7fb;
+    color: #20242a;
+}
+
+.sessions-page-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 20px;
+}
+
+.sessions-header-page {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.sessions-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.sessions-back-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 40px;
+    height: 40px;
+
+    border-radius: 10px;
+
+    background: white;
+    border: 1px solid #e1e6ef;
+
+    color: #3978d5;
+
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.sessions-back-button:hover {
+    background: #f0f5ff;
+}
+
+.sessions-title-page {
+    margin: 0;
+
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.sessions-subtitle {
+    margin-top: 4px;
+
+    color: #737b87;
+    font-size: 14px;
+}
+
+.sessions-refresh-button {
+    border: none;
+    border-radius: 9px;
+
+    padding: 10px 16px;
+
+    background: #3978d5;
+    color: white;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.sessions-refresh-button:hover {
+    background: #2f69c0;
+}
+
+.sessions-refresh-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.sessions-card {
+    background: white;
+
+    border: 1px solid #e1e6ef;
+    border-radius: 14px;
+
+    overflow: hidden;
+}
+
+.sessions-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 18px 20px;
+
+    border-bottom: 1px solid #e8ebf0;
+}
+
+.sessions-card-title {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.sessions-count {
+    color: #737b87;
+    font-size: 14px;
+}
+
+.sessions-list {
+    width: 100%;
+}
+
+.session-user-group {
+    border-bottom: 1px solid #e1e6ef;
+}
+
+.session-user-group:last-child {
+    border-bottom: none;
+}
+
+.session-user-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    padding: 16px 20px;
+
+    background: #fafbfc;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.session-user-info {
+    min-width: 0;
+}
+
+.session-user-name {
+    font-weight: 600;
+    font-size: 15px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.session-user-email {
+    margin-top: 4px;
+
+    color: #737b87;
+    font-size: 13px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.session-revoke-all-button {
+    flex-shrink: 0;
+
+    border: 1px solid #e0e4ea;
+    border-radius: 8px;
+
+    background: white;
+    color: #d64545;
+
+    padding: 8px 12px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.session-revoke-all-button:hover {
+    background: #fff3f3;
+    border-color: #efb4b4;
+}
+
+.session-revoke-all-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.session-row {
+    display: grid;
+
+    grid-template-columns:
+        minmax(240px, 1.4fr)
+        minmax(180px, 1fr)
+        minmax(160px, 1fr)
+        auto;
+
+    gap: 20px;
+
+    padding: 18px 20px;
+
+    border-bottom: 1px solid #edf0f4;
+}
+
+.session-user-group
+    .session-row:last-child {
+    border-bottom: none;
+}
+
+.session-row-user {
+    min-width: 0;
+}
+
+.session-row-user-name {
+    font-size: 14px;
+    font-weight: 500;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.session-row-device {
+    min-width: 0;
+}
+
+.session-device {
+    font-size: 14px;
+    font-weight: 500;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.session-ip {
+    margin-top: 4px;
+
+    color: #737b87;
+    font-size: 13px;
+}
+
+.session-row-time {
+    font-size: 13px;
+    color: #555d68;
+}
+
+.session-time-label {
+    color: #8a929e;
+    margin-bottom: 3px;
+}
+
+.session-row-action {
+    display: flex;
+    align-items: center;
+}
+
+.session-revoke-button {
+    border: 1px solid #e0e4ea;
+    border-radius: 8px;
+
+    background: white;
+    color: #d64545;
+
+    padding: 8px 12px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.session-revoke-button:hover {
+    background: #fff3f3;
+    border-color: #efb4b4;
+}
+
+.session-revoke-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.sessions-empty {
+    padding: 50px 20px;
+
+    text-align: center;
+
+    color: #7b838f;
+    font-size: 14px;
+}
+
+.sessions-error {
+    padding: 30px 20px;
+
+    text-align: center;
+
+    color: #c0392b;
+    font-size: 14px;
+}
+
+@media (max-width: 800px) {
+    .sessions-page-container {
+        padding: 20px 12px;
+    }
+
+    .sessions-header-page {
+        align-items: flex-start;
+    }
+
+    .sessions-header-left {
+        min-width: 0;
+    }
+
+    .sessions-title-page {
+        font-size: 22px;
+    }
+
+    .sessions-refresh-button {
+        flex-shrink: 0;
+    }
+
+    .session-user-group-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .session-revoke-all-button {
+        width: 100%;
+    }
+
+    .session-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+
+        padding: 16px 20px;
+    }
+
+    .session-row-user-name {
+        font-size: 14px;
+    }
+
+    .session-row-action {
+        justify-content: flex-start;
+    }
+}

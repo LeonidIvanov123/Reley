@@ -17,6 +17,8 @@ import RegisterPage from '../../pages/Registration/RegisterPage';
 import VerifyEmailPage from '../../pages/Registration/VerifyEmailPage';
 import SetPasswordPage from '../../pages/Registration/SetPasswordPage';
 import RegistrationSuccessPage from '../../pages/Registration/RegistrationSuccessPage';
+import ProfileEditPage from '../../pages/Profile/ProfileEditPage';
+import SessionsPage from '../../pages/Sessions/SessionsPage';
 
 function PublicRoute() {
     const { profile, loading, error } = useAuth();
@@ -51,6 +53,8 @@ function AppRoutes() {
                 <Route path="/chats" element={<ChatsPage />} />
                 <Route path="/dialogs/:dialogId" element={<DialogPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/profile/edit" element={<ProfileEditPage />} />
+                <Route path="/sessions" element={<SessionsPage />} />
             </Route>
 
             {/* Главная страница */}
